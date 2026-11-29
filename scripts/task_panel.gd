@@ -15,7 +15,8 @@ class_name TaskPanel
 @onready var content: VBoxContainer = $TaskCard/Margin/VBox/Content
 @onready var description_label: Label = $TaskCard/Margin/VBox/Content/DescriptionLabel
 @onready var steps_title: Label = $TaskCard/Margin/VBox/Content/StepsTitle
-@onready var steps_vbox: VBoxContainer = $TaskCard/Margin/VBox/Content/StepsVBox
+@onready var steps_scroll: ScrollContainer = $TaskCard/Margin/VBox/Content/StepsScroll
+@onready var steps_vbox: VBoxContainer = $TaskCard/Margin/VBox/Content/StepsScroll/StepsVBox
 @onready var reveal_step_button: Button = $TaskCard/Margin/VBox/Content/RevealStepButton
 @onready var completion_label: Label = $TaskCard/Margin/VBox/Content/CompletionLabel
 
@@ -158,6 +159,8 @@ func _build_rows() -> void:
 		_rows.append(row)
 
 	steps_title.visible = not objectives.is_empty()
+	if steps_scroll != null:
+		steps_scroll.scroll_vertical = 0
 	_update_reveal_button()
 
 
@@ -181,7 +184,13 @@ func _reveal_next_step() -> void:
 	_rows[index].visible = true
 	_revealed_steps += 1
 	_update_reveal_button()
+	call_deferred("_scroll_to_row", _rows[index])
 	call_deferred("_clamp_task_card")
+
+
+func _scroll_to_row(row: Control) -> void:
+	if steps_scroll != null and is_instance_valid(row):
+		steps_scroll.ensure_control_visible(row)
 
 
 func _update_reveal_button() -> void:
@@ -238,6 +247,8 @@ func _fit_task_card() -> void:
 		return
 	var card_size := task_card.get_combined_minimum_size()
 	card_size.x = maxf(card_size.x, 480.0)
+	var viewport_size := get_viewport().get_visible_rect().size
+	card_size.y = minf(card_size.y, maxf(240.0, viewport_size.y - 24.0))
 	task_card.size = card_size
 
 
