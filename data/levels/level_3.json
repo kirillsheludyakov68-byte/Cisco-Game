@@ -1,0 +1,627 @@
+{
+  "id": 3,
+  "title": "Уровень 3. Сети A, B и C",
+  "description": "Соберите топологию из трёх локальных сетей: установите модули, проложите кабели, настройте Wi-Fi и базовые службы. Маршрутизаторы пока выключены и недоступны для настройки: их питание, RIP и межсетевая маршрутизация появятся на следующем этапе.",
+  "hints": -1,
+  "empty_module_slots": true,
+  "reset_server_services": true,
+  "score": {
+    "base": 300,
+    "par_time": 1200,
+    "time_bonus": 150,
+    "hint_penalty": 5,
+    "min": 50
+  },
+  "devices": [
+    {
+      "id": "pc0",
+      "type": "PC",
+      "name": "PC0",
+      "position": [70, 100],
+      "power": false
+    },
+    {
+      "id": "server0",
+      "type": "Server",
+      "name": "Server0",
+      "position": [230, 100],
+      "power": false
+    },
+    {
+      "id": "ap0",
+      "type": "AccessPoint",
+      "name": "AP0",
+      "position": [390, 100],
+      "power": false
+    },
+    {
+      "id": "tablet0",
+      "type": "Tablet",
+      "name": "Tablet0",
+      "position": [550, 100],
+      "power": false
+    },
+    {
+      "id": "sw0",
+      "type": "Switch",
+      "name": "Switch0",
+      "position": [710, 100],
+      "power": false
+    },
+    {
+      "id": "router0",
+      "type": "Router",
+      "name": "Router0",
+      "position": [880, 100],
+      "power": false,
+      "config_locked": true
+    },
+    {
+      "id": "pc1",
+      "type": "PC",
+      "name": "PC1",
+      "position": [70, 310],
+      "power": false
+    },
+    {
+      "id": "server1",
+      "type": "Server",
+      "name": "Server1",
+      "position": [230, 310],
+      "power": false
+    },
+    {
+      "id": "ap1",
+      "type": "AccessPoint",
+      "name": "AP1",
+      "position": [390, 310],
+      "power": false
+    },
+    {
+      "id": "laptop0",
+      "type": "Laptop",
+      "name": "Laptop0",
+      "position": [550, 310],
+      "power": false
+    },
+    {
+      "id": "sw1",
+      "type": "Switch",
+      "name": "Switch1",
+      "position": [710, 310],
+      "power": false
+    },
+    {
+      "id": "router1",
+      "type": "Router",
+      "name": "Router1",
+      "position": [1040, 310],
+      "power": false,
+      "config_locked": true
+    },
+    {
+      "id": "pc2",
+      "type": "PC",
+      "name": "PC2",
+      "position": [70, 520],
+      "power": false
+    },
+    {
+      "id": "server2",
+      "type": "Server",
+      "name": "Server2",
+      "position": [230, 520],
+      "power": false
+    },
+    {
+      "id": "printer0",
+      "type": "Printer",
+      "name": "Printer0",
+      "position": [390, 520],
+      "power": false
+    },
+    {
+      "id": "sw2",
+      "type": "Switch",
+      "name": "Switch2",
+      "position": [550, 520],
+      "power": false
+    },
+    {
+      "id": "router2",
+      "type": "Router",
+      "name": "Router2",
+      "position": [720, 520],
+      "power": false,
+      "config_locked": true
+    }
+  ],
+  "connections": [],
+  "objectives": [
+    {
+      "id": "module_pc0",
+      "type": "module",
+      "device": "pc0",
+      "module": "PT-HOST-NM-1CE",
+      "interface_kind": "ethernet",
+      "text": "Установите Ethernet-модуль PT-HOST-NM-1CE в PC0 (сеть A)."
+    },
+    {
+      "id": "module_server0",
+      "type": "module",
+      "device": "server0",
+      "module": "PT-HOST-NM-1CFE",
+      "slot": 0,
+      "interface_kind": "ethernet",
+      "text": "Установите FastEthernet-модуль PT-HOST-NM-1CFE в верхний слот Server0."
+    },
+    {
+      "id": "module_switch0",
+      "type": "module_count",
+      "device": "sw0",
+      "module": "PT-SWITCH-NM-1CFE",
+      "count": 4,
+      "interface_kind": "ethernet",
+      "text": "Установите 4 модуля PT-SWITCH-NM-1CFE в Switch0."
+    },
+    {
+      "id": "module_ap0",
+      "type": "module",
+      "device": "ap0",
+      "module": "PT-REPEATER-NM-1CFE",
+      "interface_kind": "ethernet",
+      "text": "Установите модуль PT-REPEATER-NM-1CFE в AP0."
+    },
+    {
+      "id": "module_pc1",
+      "type": "module",
+      "device": "pc1",
+      "module": "PT-HOST-NM-1CE",
+      "interface_kind": "ethernet",
+      "text": "Установите Ethernet-модуль PT-HOST-NM-1CE в PC1 (сеть B)."
+    },
+    {
+      "id": "module_server1",
+      "type": "module",
+      "device": "server1",
+      "module": "PT-HOST-NM-1CFE",
+      "slot": 0,
+      "interface_kind": "ethernet",
+      "text": "Установите FastEthernet-модуль PT-HOST-NM-1CFE в верхний слот Server1."
+    },
+    {
+      "id": "module_switch1",
+      "type": "module_count",
+      "device": "sw1",
+      "module": "PT-SWITCH-NM-1CFE",
+      "count": 4,
+      "interface_kind": "ethernet",
+      "text": "Установите 4 модуля PT-SWITCH-NM-1CFE в Switch1."
+    },
+    {
+      "id": "module_ap1",
+      "type": "module",
+      "device": "ap1",
+      "module": "PT-REPEATER-NM-1CFE",
+      "interface_kind": "ethernet",
+      "text": "Установите модуль PT-REPEATER-NM-1CFE в AP1."
+    },
+    {
+      "id": "module_laptop0",
+      "type": "module",
+      "device": "laptop0",
+      "module": "WPC300N",
+      "interface_kind": "wireless",
+      "text": "Установите Wi-Fi-модуль WPC300N в Laptop0."
+    },
+    {
+      "id": "module_pc2",
+      "type": "module",
+      "device": "pc2",
+      "module": "PT-HOST-NM-1CE",
+      "interface_kind": "ethernet",
+      "text": "Установите Ethernet-модуль PT-HOST-NM-1CE в PC2 (сеть C)."
+    },
+    {
+      "id": "module_server2",
+      "type": "module",
+      "device": "server2",
+      "module": "PT-HOST-NM-1CFE",
+      "slot": 0,
+      "interface_kind": "ethernet",
+      "text": "Установите FastEthernet-модуль PT-HOST-NM-1CFE в верхний слот Server2."
+    },
+    {
+      "id": "module_switch2",
+      "type": "module_count",
+      "device": "sw2",
+      "module": "PT-SWITCH-NM-1CFE",
+      "count": 4,
+      "interface_kind": "ethernet",
+      "text": "Установите 4 модуля PT-SWITCH-NM-1CFE в Switch2."
+    },
+    {
+      "id": "module_printer0",
+      "type": "module",
+      "device": "printer0",
+      "module": "PT-HOST-NM-1CFE",
+      "interface_kind": "ethernet",
+      "text": "Установите FastEthernet-модуль PT-HOST-NM-1CFE в Printer0."
+    },
+    {
+      "id": "cable_r0_sw0",
+      "type": "connection",
+      "from": "router0",
+      "to": "sw0",
+      "cable": "straight",
+      "interface_kind": "ethernet",
+      "text": "Соедините Router0 (FastEthernet0/0) и Switch0 прямым кабелем."
+    },
+    {
+      "id": "cable_sw0_server0",
+      "type": "connection",
+      "from": "sw0",
+      "to": "server0",
+      "cable": "straight",
+      "interface_kind": "ethernet",
+      "text": "Соедините Switch0 и Server0 прямым кабелем."
+    },
+    {
+      "id": "cable_sw0_pc0",
+      "type": "connection",
+      "from": "sw0",
+      "to": "pc0",
+      "cable": "straight",
+      "interface_kind": "ethernet",
+      "text": "Соедините Switch0 и PC0 прямым кабелем."
+    },
+    {
+      "id": "cable_sw0_ap0",
+      "type": "connection",
+      "from": "sw0",
+      "to": "ap0",
+      "cable": "straight",
+      "interface_kind": "ethernet",
+      "text": "Соедините Switch0 и AP0 прямым кабелем."
+    },
+    {
+      "id": "cable_r1_sw1",
+      "type": "connection",
+      "from": "router1",
+      "to": "sw1",
+      "cable": "straight",
+      "interface_kind": "ethernet",
+      "text": "Соедините Router1 (FastEthernet0/0) и Switch1 прямым кабелем."
+    },
+    {
+      "id": "cable_sw1_server1",
+      "type": "connection",
+      "from": "sw1",
+      "to": "server1",
+      "cable": "straight",
+      "interface_kind": "ethernet",
+      "text": "Соедините Switch1 и Server1 прямым кабелем."
+    },
+    {
+      "id": "cable_sw1_pc1",
+      "type": "connection",
+      "from": "sw1",
+      "to": "pc1",
+      "cable": "straight",
+      "interface_kind": "ethernet",
+      "text": "Соедините Switch1 и PC1 прямым кабелем."
+    },
+    {
+      "id": "cable_sw1_ap1",
+      "type": "connection",
+      "from": "sw1",
+      "to": "ap1",
+      "cable": "straight",
+      "interface_kind": "ethernet",
+      "text": "Соедините Switch1 и AP1 прямым кабелем."
+    },
+    {
+      "id": "cable_r2_sw2",
+      "type": "connection",
+      "from": "router2",
+      "to": "sw2",
+      "cable": "straight",
+      "interface_kind": "ethernet",
+      "text": "Соедините Router2 (FastEthernet0/0) и Switch2 прямым кабелем."
+    },
+    {
+      "id": "cable_sw2_server2",
+      "type": "connection",
+      "from": "sw2",
+      "to": "server2",
+      "cable": "straight",
+      "interface_kind": "ethernet",
+      "text": "Соедините Switch2 и Server2 прямым кабелем."
+    },
+    {
+      "id": "cable_sw2_pc2",
+      "type": "connection",
+      "from": "sw2",
+      "to": "pc2",
+      "cable": "straight",
+      "interface_kind": "ethernet",
+      "text": "Соедините Switch2 и PC2 прямым кабелем."
+    },
+    {
+      "id": "cable_sw2_printer0",
+      "type": "connection",
+      "from": "sw2",
+      "to": "printer0",
+      "cable": "straight",
+      "interface_kind": "ethernet",
+      "text": "Соедините Switch2 и Printer0 прямым кабелем."
+    },
+    {
+      "id": "cable_r0_r1",
+      "type": "connection",
+      "from": "router0",
+      "to": "router1",
+      "cable": "fiber",
+      "interface_kind": "fiber",
+      "text": "Соедините Router0 (FastEthernet5/0) и Router1 (FastEthernet4/0) оптоволоконным кабелем (сеть D)."
+    },
+    {
+      "id": "cable_r1_r2",
+      "type": "connection",
+      "from": "router1",
+      "to": "router2",
+      "cable": "fiber",
+      "interface_kind": "fiber",
+      "text": "Соедините Router1 (FastEthernet5/0) и Router2 (FastEthernet5/0) оптоволоконным кабелем (сеть E)."
+    },
+    {
+      "id": "cable_r0_r2",
+      "type": "connection",
+      "from": "router0",
+      "to": "router2",
+      "cable": "fiber",
+      "interface_kind": "fiber",
+      "text": "Соедините Router0 (FastEthernet4/0) и Router2 (FastEthernet4/0) оптоволоконным кабелем (сеть F)."
+    },
+    {
+      "id": "power_all",
+      "type": "power_all",
+      "devices": ["pc0", "server0", "ap0", "tablet0", "sw0", "pc1", "server1", "ap1", "laptop0", "sw1", "pc2", "server2", "printer0", "sw2"],
+      "text": "Включите коммутаторы, серверы, ПК, точки доступа, планшет, ноутбук и принтер. Маршрутизаторы пока выключены: их питание и настройка появятся на следующем этапе."
+    },
+    {
+      "id": "wifi_ap0",
+      "type": "wireless_config",
+      "device": "ap0",
+      "interface": "Port 1",
+      "ssid": "OfficeA",
+      "auth": "wpa2_psk",
+      "encryption": "aes",
+      "password": "Cisco12345",
+      "text": "На AP0 включите Wi-Fi: SSID OfficeA, WPA2-PSK/AES, пароль Cisco12345."
+    },
+    {
+      "id": "wifi_tablet0",
+      "type": "wireless_config",
+      "device": "tablet0",
+      "interface": "Wireless0",
+      "ssid": "OfficeA",
+      "auth": "wpa2_psk",
+      "encryption": "aes",
+      "password": "Cisco12345",
+      "text": "Настройте Tablet0: SSID OfficeA, WPA2-PSK/AES, пароль Cisco12345."
+    },
+    {
+      "id": "wifi_link_a",
+      "type": "connection",
+      "from": "ap0",
+      "to": "tablet0",
+      "cable": "wireless",
+      "interface_kind": "wireless",
+      "text": "Подключите Tablet0 к AP0 по Wi-Fi."
+    },
+    {
+      "id": "wifi_ap1",
+      "type": "wireless_config",
+      "device": "ap1",
+      "interface": "Port 1",
+      "ssid": "OfficeB",
+      "auth": "wpa2_psk",
+      "encryption": "aes",
+      "password": "Cisco12345",
+      "text": "На AP1 включите Wi-Fi: SSID OfficeB, WPA2-PSK/AES, пароль Cisco12345."
+    },
+    {
+      "id": "wifi_laptop0",
+      "type": "wireless_config",
+      "device": "laptop0",
+      "interface": "Wireless0",
+      "ssid": "OfficeB",
+      "auth": "wpa2_psk",
+      "encryption": "aes",
+      "password": "Cisco12345",
+      "text": "Настройте Laptop0: SSID OfficeB, WPA2-PSK/AES, пароль Cisco12345."
+    },
+    {
+      "id": "wifi_link_b",
+      "type": "connection",
+      "from": "ap1",
+      "to": "laptop0",
+      "cable": "wireless",
+      "interface_kind": "wireless",
+      "text": "Подключите Laptop0 к AP1 по Wi-Fi."
+    },
+    {
+      "id": "ip_server0",
+      "type": "static_ip",
+      "device": "server0",
+      "interface": "FastEthernet0",
+      "ip": "83.16.0.2",
+      "mask": "255.255.255.0",
+      "gateway": "83.16.0.1",
+      "dns": "12.163.1.2",
+      "text": "На Server0 задайте статический адрес 83.16.0.2/24, шлюз 83.16.0.1 и DNS 12.163.1.2."
+    },
+    {
+      "id": "ip_server1",
+      "type": "static_ip",
+      "device": "server1",
+      "interface": "FastEthernet0",
+      "ip": "195.16.13.2",
+      "mask": "255.255.255.0",
+      "gateway": "195.16.13.1",
+      "dns": "12.163.1.2",
+      "text": "На Server1 задайте статический адрес 195.16.13.2/24, шлюз 195.16.13.1 и DNS 12.163.1.2."
+    },
+    {
+      "id": "ip_server2",
+      "type": "static_ip",
+      "device": "server2",
+      "interface": "FastEthernet0",
+      "ip": "12.163.1.2",
+      "mask": "255.255.255.0",
+      "gateway": "12.163.1.1",
+      "dns": "12.163.1.2",
+      "text": "На Server2 задайте статический адрес 12.163.1.2/24, шлюз 12.163.1.1 и DNS 12.163.1.2."
+    },
+    {
+      "id": "dhcp_server0",
+      "type": "dhcp_config",
+      "device": "server0",
+      "start_ip": "83.16.0.100",
+      "mask": "255.255.255.0",
+      "gateway": "83.16.0.1",
+      "dns": "12.163.1.2",
+      "users": 150,
+      "text": "На Server0 включите DHCP: пул с 83.16.0.100, маска 255.255.255.0, шлюз 83.16.0.1, DNS 12.163.1.2, максимум 150 пользователей."
+    },
+    {
+      "id": "dhcp_server1",
+      "type": "dhcp_config",
+      "device": "server1",
+      "start_ip": "195.16.13.100",
+      "mask": "255.255.255.0",
+      "gateway": "195.16.13.1",
+      "dns": "12.163.1.2",
+      "users": 150,
+      "text": "На Server1 включите DHCP: пул с 195.16.13.100, маска 255.255.255.0, шлюз 195.16.13.1, DNS 12.163.1.2, максимум 150 пользователей."
+    },
+    {
+      "id": "dhcp_server2",
+      "type": "dhcp_config",
+      "device": "server2",
+      "start_ip": "12.163.1.100",
+      "mask": "255.255.255.0",
+      "gateway": "12.163.1.1",
+      "dns": "12.163.1.2",
+      "users": 150,
+      "text": "На Server2 включите DHCP: пул с 12.163.1.100, маска 255.255.255.0, шлюз 12.163.1.1, DNS 12.163.1.2, максимум 150 пользователей."
+    },
+    {
+      "id": "dhcp_leases_a",
+      "type": "dhcp_lease",
+      "devices": ["pc0", "tablet0"],
+      "text": "Включите DHCP на PC0 и Tablet0; они должны получить адреса от Server0."
+    },
+    {
+      "id": "dhcp_leases_b",
+      "type": "dhcp_lease",
+      "devices": ["pc1", "laptop0"],
+      "text": "Включите DHCP на PC1 и Laptop0; они должны получить адреса от Server1."
+    },
+    {
+      "id": "dhcp_leases_c",
+      "type": "dhcp_lease",
+      "devices": ["pc2", "printer0"],
+      "text": "Включите DHCP на PC2 и Printer0; они должны получить адреса от Server2."
+    },
+    {
+      "id": "dns_www",
+      "type": "dns_record",
+      "device": "server2",
+      "name": "www.server.ru",
+      "address": "83.16.0.2",
+      "text": "На Server2 включите DNS и добавьте запись www.server.ru → 83.16.0.2."
+    },
+    {
+      "id": "dns_mail",
+      "type": "dns_record",
+      "device": "server2",
+      "name": "mail.server.ru",
+      "address": "195.16.13.2",
+      "text": "На Server2 добавьте запись mail.server.ru → 195.16.13.2."
+    },
+    {
+      "id": "http_service",
+      "type": "service",
+      "device": "server0",
+      "service": "http",
+      "enabled": true,
+      "text": "На Server0 включите HTTP."
+    },
+    {
+      "id": "https_service",
+      "type": "service",
+      "device": "server0",
+      "service": "https",
+      "enabled": true,
+      "text": "На Server0 включите HTTPS."
+    },
+    {
+      "id": "http_page",
+      "type": "http_page",
+      "device": "server0",
+      "file": "index.html",
+      "contains": "Корпоративный web-сервер!",
+      "text": "В файле index.html на Server0 разместите текст «Корпоративный web-сервер!»."
+    },
+    {
+      "id": "email_config",
+      "type": "email_config",
+      "device": "server1",
+      "domain": "mail.server.ru",
+      "smtp": true,
+      "pop3": true,
+      "accounts": [
+        {"user": "user1", "password": "user1"},
+        {"user": "user2", "password": "user2"}
+      ],
+      "text": "На Server1 включите SMTP и POP3, задайте домен mail.server.ru и пользователей user1/user1, user2/user2."
+    },
+    {
+      "id": "ping_pc0_server0",
+      "type": "ping",
+      "from": "pc0",
+      "target": "83.16.0.2",
+      "text": "С PC0 выполните ping 83.16.0.2."
+    },
+    {
+      "id": "ping_tablet_server0",
+      "type": "ping",
+      "from": "tablet0",
+      "target": "83.16.0.2",
+      "text": "С Tablet0 выполните ping 83.16.0.2."
+    },
+    {
+      "id": "ping_pc1_server1",
+      "type": "ping",
+      "from": "pc1",
+      "target": "195.16.13.2",
+      "text": "С PC1 выполните ping 195.16.13.2."
+    },
+    {
+      "id": "ping_laptop_server1",
+      "type": "ping",
+      "from": "laptop0",
+      "target": "195.16.13.2",
+      "text": "С Laptop0 выполните ping 195.16.13.2."
+    },
+    {
+      "id": "ping_pc2_server2",
+      "type": "ping",
+      "from": "pc2",
+      "target": "12.163.1.2",
+      "text": "С PC2 выполните ping 12.163.1.2."
+    }
+  ]
+}

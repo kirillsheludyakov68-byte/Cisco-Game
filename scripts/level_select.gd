@@ -8,6 +8,7 @@ const LEVEL_COUNT := 15
 const LEVEL_SCENES := {
 	1: "res://scenes/level_1.tscn",
 	2: "res://scenes/level_2.tscn",
+	3: "res://scenes/level_3.tscn",
 }
 
 const TILE_SIZE := Vector2(132.0, 132.0)
