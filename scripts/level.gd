@@ -68,6 +68,21 @@ func _load_level(path: String) -> void:
 	for dev_data in data.get("devices", []):
 		_spawn_device(dev_data)
 
+	# Уровень может стартовать без единого установленного модуля. Это важно
+	# для задания, где игрок сам собирает порты; заводские модули коммутатора
+	# при этом нужно убрать после создания устройства.
+	if bool(data.get("empty_module_slots", false)):
+		for dev in devices_by_id.values():
+			if dev is Device:
+				dev.clear_initial_modules()
+
+	# Учебные уровни со службами сервера начинают с выключенными HTTP, Email,
+	# DNS и DHCP, чтобы игрок включил их самостоятельно.
+	if bool(data.get("reset_server_services", false)):
+		for dev in devices_by_id.values():
+			if dev is Device and dev.device_type == "Server":
+				dev.reset_server_services()
+
 	# Предустановленные модули: { "pc1": ["PT-HOST-NM-1CE"] }.
 	# Для коммутатора и хаба массив заполняет слоты по порядку.
 	var presets = data.get("module_presets", {})
@@ -96,6 +111,7 @@ func _spawn_device(data: Dictionary) -> void:
 	device.device_name = data.get("name", "Device")
 	device.ip_address = data.get("ip", "")
 	device.subnet_mask = data.get("mask", "255.255.255.0")
+	device.config_locked = bool(data.get("config_locked", false))
 
 	# ВАЖНО: сначала задаём текстуры, потом тип.
 	# Сеттер device_type вызовет _apply_texture_by_type()
@@ -393,12 +409,52 @@ func evaluate_objective(objective: Dictionary) -> bool:
 			if dev == null:
 				return false
 			var required_module := str(objective.get("module", ""))
-			if not required_module.is_empty() and dev.installed_module != required_module:
-				return false
+			var required_slot := int(objective.get("slot", -1))
+			if dev.device_type == "Server":
+				if required_slot >= 0:
+					if str(dev.installed_server_modules.get(required_slot, "")) != required_module:
+						return false
+				elif not dev.installed_server_modules.values().has(required_module):
+					return false
+			elif ModuleCatalog.is_slot_device(dev.device_type):
+				if required_slot >= 0:
+					if str(dev.installed_switch_modules.get(required_slot, "")) != required_module:
+						return false
+				elif not dev.installed_switch_modules.values().has(required_module):
+					return false
+			else:
+				if not required_module.is_empty() and dev.installed_module != required_module:
+					return false
+				if required_module.is_empty() and dev.installed_module.is_empty():
+					return false
 			var kind := str(objective.get("interface_kind", ""))
 			if not kind.is_empty():
 				return dev.has_enabled_interface_kind(kind)
-			return not dev.installed_module.is_empty()
+			return true
+
+		"module_count":
+			var count_device := _device(str(objective.get("device", "")))
+			if count_device == null:
+				return false
+			var count_module := str(objective.get("module", ""))
+			var required_count := maxi(1, int(objective.get("count", 1)))
+			var installed_count := 0
+			if count_device.device_type == "Server":
+				for module_name in count_device.installed_server_modules.values():
+					if str(module_name) == count_module:
+						installed_count += 1
+			elif ModuleCatalog.is_slot_device(count_device.device_type):
+				for module_name in count_device.installed_switch_modules.values():
+					if str(module_name) == count_module:
+						installed_count += 1
+			elif count_device.installed_module == count_module:
+				installed_count = 1
+			if installed_count < required_count:
+				return false
+			var count_kind := str(objective.get("interface_kind", ""))
+			if not count_kind.is_empty():
+				return count_device.has_enabled_interface_kind(count_kind)
+			return true
 
 		"connection":
 			var from_device := _device(str(objective.get("from", "")))
@@ -436,6 +492,16 @@ func evaluate_objective(objective: Dictionary) -> bool:
 					return false
 			return true
 
+		"power_all":
+			var power_ids = objective.get("devices", [])
+			if not power_ids is Array or (power_ids as Array).is_empty():
+				return false
+			for device_id in power_ids:
+				var all_device := _device(str(device_id))
+				if all_device == null or not all_device.is_operational():
+					return false
+			return true
+
 		"static_ip":
 			var static_device := _device(str(objective.get("device", "")))
 			if static_device == null:
@@ -452,10 +518,96 @@ func evaluate_objective(objective: Dictionary) -> bool:
 				return false
 			var required_ip := str(objective.get("ip", ""))
 			var required_mask := str(objective.get("mask", "255.255.255.0"))
-			return (
-				network_interface.ipv4_address == required_ip
-				and network_interface.subnet_mask == required_mask
+			if network_interface.ipv4_address != required_ip:
+				return false
+			if network_interface.subnet_mask != required_mask:
+				return false
+			var required_gateway := str(objective.get("gateway", ""))
+			if not required_gateway.is_empty() \
+					and static_device.network_settings.gateway_ipv4 != required_gateway:
+				return false
+			var required_dns := str(objective.get("dns", ""))
+			if not required_dns.is_empty() \
+					and static_device.network_settings.dns_ipv4 != required_dns:
+				return false
+			return true
+
+		"service":
+			var service_device := _device(str(objective.get("device", "")))
+			if service_device == null:
+				return false
+			var service_name := str(objective.get("service", ""))
+			var service_enabled := bool(objective.get("enabled", true))
+			match service_name:
+				"http":
+					return service_device.http_service_enabled == service_enabled
+				"https":
+					return service_device.https_service_enabled == service_enabled
+				"smtp":
+					return service_device.email_smtp_enabled == service_enabled
+				"pop3":
+					return service_device.email_pop3_enabled == service_enabled
+				"dns":
+					return service_device.dns_service_enabled == service_enabled
+				"dhcp":
+					return service_device.dhcp_service_enabled == service_enabled
+			return false
+
+		"email_config":
+			var email_device := _device(str(objective.get("device", "")))
+			if email_device == null:
+				return false
+			var required_domain := str(objective.get("domain", email_device.email_domain)).to_lower()
+			if email_device.email_domain != required_domain:
+				return false
+			if bool(objective.get("smtp", true)) != email_device.email_smtp_enabled:
+				return false
+			if bool(objective.get("pop3", true)) != email_device.email_pop3_enabled:
+				return false
+			var accounts = objective.get("accounts", [])
+			if accounts is Array:
+				for account in accounts:
+					if not account is Dictionary:
+						continue
+					var user := str(account.get("user", "")).to_lower()
+					var password := str(account.get("password", ""))
+					if str(email_device.email_users.get(user, "")) != password:
+						return false
+			return true
+
+		"http_page":
+			var http_device := _device(str(objective.get("device", "")))
+			if http_device == null:
+				return false
+			var page_name := str(objective.get("file", "index.html"))
+			var required_text := str(objective.get("contains", ""))
+			return http_device.get_http_file(page_name).contains(required_text)
+
+		"wireless_config":
+			var wireless_device := _device(str(objective.get("device", "")))
+			if wireless_device == null:
+				return false
+			var wireless_name := str(objective.get("interface", ""))
+			var wireless_interface := (
+				wireless_device.get_interface(wireless_name)
+				if not wireless_name.is_empty()
+				else wireless_device.get_wireless_interface(false)
 			)
+			if wireless_interface == null or wireless_interface.wireless == null:
+				return false
+			var wireless: WirelessSettings = wireless_interface.wireless
+			if wireless.ssid.strip_edges() != str(objective.get("ssid", "")).strip_edges():
+				return false
+			if not objective.has("auth") \
+					or wireless.authentication_mode != str(objective.get("auth")):
+				return false
+			if not objective.has("encryption") \
+					or wireless.encryption_type != str(objective.get("encryption")):
+				return false
+			var required_password := str(objective.get("password", ""))
+			if not required_password.is_empty() and wireless.psk_passphrase != required_password:
+				return false
+			return true
 
 		"dns_record":
 			var dns_device := _device(str(objective.get("device", "")))
@@ -574,12 +726,24 @@ func _hint_for_objective(objective: Dictionary) -> Dictionary:
 	match str(objective.get("type", "")):
 		"module":
 			return _hint_for_module(objective)
+		"module_count":
+			return _hint_for_module_count(objective)
 		"connection":
 			return _hint_for_connection(objective)
 		"power":
 			return _hint_for_power(objective)
+		"power_all":
+			return _hint_for_power_all(objective)
 		"static_ip":
 			return _hint_for_static_ip(objective)
+		"service":
+			return _hint_for_service(objective)
+		"email_config":
+			return _hint_for_email_config(objective)
+		"http_page":
+			return _hint_for_http_page(objective)
+		"wireless_config":
+			return _hint_for_wireless_config(objective)
 		"dns_record":
 			return _hint_for_dns_record(objective)
 		"dhcp_config":
@@ -641,6 +805,43 @@ func _hint_for_module(objective: Dictionary) -> Dictionary:
 		)
 
 	return _hint("Ethernet-модуль уже установлен.", _world_target(dev))
+
+
+func _hint_for_module_count(objective: Dictionary) -> Dictionary:
+	var dev := _device(str(objective.get("device", "")))
+	if dev == null:
+		return _hint("Устройство для этого шага не найдено.", {})
+	var required_module := str(objective.get("module", ""))
+	var required_count := maxi(1, int(objective.get("count", 1)))
+
+	var window = _open_window(dev)
+	if window == null:
+		return _hint(
+			"Кликните по %s, чтобы открыть окно устройства." % dev.device_name,
+			_world_target(dev)
+		)
+	if not window.page_physical.visible:
+		return _hint("Перейдите на вкладку Physical.", _window_node_target(window, window.tab_physical))
+	if dev.is_powered_on:
+		return _hint(
+			"Выключите %s: нажмите кнопку питания на изображении." % dev.device_name,
+			_window_rect_target(window, window.get_power_hint_rect())
+		)
+	if not window.modules_panel.is_list_visible():
+		return _hint(
+			"Разверните список модулей.",
+			_window_node_target(window, window.modules_panel.header_button)
+		)
+	var module_button = window.modules_panel.get_module_button(required_module)
+	if module_button != null:
+		return _hint(
+			"Перетащите %s в свободные слоты: нужно %d шт." % [required_module, required_count],
+			_window_node_target(window, module_button)
+		)
+	return _hint(
+		"Установите %d модулей %s в свободные слоты." % [required_count, required_module],
+		_window_node_target(window, window.modules_panel)
+	)
 
 
 func _hint_for_connection(objective: Dictionary) -> Dictionary:
@@ -805,9 +1006,143 @@ func _hint_for_static_ip(objective: Dictionary) -> Dictionary:
 
 	window.show_config_interface(network_interface.interface_name)
 	var page = window.config_panel.get_interface_page()
+	var hint_text := "Укажите статический IPv4-адрес %s и маску %s." % [
+		str(objective.get("ip", "")), str(objective.get("mask", "255.255.255.0"))
+	]
+	var gateway := str(objective.get("gateway", ""))
+	if not gateway.is_empty():
+		hint_text += " Шлюз: %s." % gateway
+	var dns := str(objective.get("dns", ""))
+	if not dns.is_empty():
+		hint_text += " DNS: %s." % dns
 	return _hint(
-		"Укажите статический IPv4-адрес %s и маску %s." % [
-			str(objective.get("ip", "")), str(objective.get("mask", "255.255.255.0"))
+		hint_text,
+		_window_node_target(window, page if page != null else window.config_panel)
+	)
+
+
+func _hint_for_service(objective: Dictionary) -> Dictionary:
+	var dev := _device(str(objective.get("device", "")))
+	if dev == null:
+		return _hint("Сервер для этого шага не найден.", {})
+	var window = _open_window(dev)
+	if window == null:
+		return _hint(
+			"Кликните по %s, чтобы открыть окно сервера." % dev.device_name,
+			_world_target(dev)
+		)
+	if not dev.is_powered_on:
+		return _hint(
+			"Включите %s." % dev.device_name,
+			_window_rect_target(window, window.get_power_hint_rect())
+		)
+	var service_name := str(objective.get("service", ""))
+	var page_name := "email" if service_name in ["smtp", "pop3"] else service_name
+	if service_name == "https":
+		page_name = "http"
+	if window.services_page != null:
+		window.services_page.show_service_page(page_name)
+	if not window.page_services.visible:
+		return _hint(
+			"Перейдите на вкладку Services.",
+			_window_node_target(window, window.tab_services)
+		)
+	return _hint(
+		"Включите службу %s на %s." % [service_name.to_upper(), dev.device_name],
+		_window_node_target(window, window.services_page)
+	)
+
+
+func _hint_for_email_config(objective: Dictionary) -> Dictionary:
+	var dev := _device(str(objective.get("device", "")))
+	if dev == null:
+		return _hint("Сервер для этого шага не найден.", {})
+	var window = _open_window(dev)
+	if window == null:
+		return _hint(
+			"Кликните по %s, чтобы открыть окно сервера." % dev.device_name,
+			_world_target(dev)
+		)
+	if not dev.is_powered_on:
+		return _hint(
+			"Включите %s." % dev.device_name,
+			_window_rect_target(window, window.get_power_hint_rect())
+		)
+	if window.services_page != null:
+		window.services_page.show_service_page("email")
+	if not window.page_services.visible:
+		return _hint(
+			"Перейдите на вкладку Services.",
+			_window_node_target(window, window.tab_services)
+		)
+	return _hint(
+		"Включите SMTP/POP3, задайте домен %s и учётные записи." % str(objective.get("domain", "")),
+		_window_node_target(window, window.services_page)
+	)
+
+
+func _hint_for_http_page(objective: Dictionary) -> Dictionary:
+	var dev := _device(str(objective.get("device", "")))
+	if dev == null:
+		return _hint("Сервер для этого шага не найден.", {})
+	var window = _open_window(dev)
+	if window == null:
+		return _hint(
+			"Кликните по %s, чтобы открыть окно сервера." % dev.device_name,
+			_world_target(dev)
+		)
+	if not dev.is_powered_on:
+		return _hint(
+			"Включите %s." % dev.device_name,
+			_window_rect_target(window, window.get_power_hint_rect())
+		)
+	if window.services_page != null:
+		window.services_page.show_service_page("http")
+	if not window.page_services.visible:
+		return _hint(
+			"Перейдите на вкладку Services.",
+			_window_node_target(window, window.tab_services)
+		)
+	return _hint(
+		"Откройте %s и добавьте текст «%s»." % [
+			str(objective.get("file", "index.html")),
+			str(objective.get("contains", "")),
+		],
+		_window_node_target(window, window.services_page)
+	)
+
+
+func _hint_for_wireless_config(objective: Dictionary) -> Dictionary:
+	var dev := _device(str(objective.get("device", "")))
+	if dev == null:
+		return _hint("Устройство для этого шага не найдено.", {})
+	var window = _open_window(dev)
+	if window == null:
+		return _hint(
+			"Кликните по %s, чтобы открыть окно устройства." % dev.device_name,
+			_world_target(dev)
+		)
+	if not dev.is_powered_on:
+		return _hint(
+			"Включите %s." % dev.device_name,
+			_window_rect_target(window, window.get_power_hint_rect())
+		)
+	if not window.page_config.visible:
+		return _hint(
+			"Перейдите на вкладку Config.",
+			_window_node_target(window, window.tab_config)
+		)
+	var interface_name := str(objective.get("interface", ""))
+	if interface_name.is_empty():
+		var wireless_interface := dev.get_wireless_interface(false)
+		interface_name = wireless_interface.interface_name if wireless_interface != null else ""
+	if not interface_name.is_empty():
+		window.show_config_interface(interface_name)
+	var page = window.config_panel.get_interface_page()
+	return _hint(
+		"Задайте SSID %s, WPA2-PSK и AES с паролем %s." % [
+			str(objective.get("ssid", "")),
+			str(objective.get("password", "")),
 		],
 		_window_node_target(window, page if page != null else window.config_panel)
 	)
@@ -901,7 +1236,22 @@ func _hint_for_dhcp_lease(objective: Dictionary) -> Dictionary:
 	if first_failed == null:
 		return _hint("Все клиенты уже получили адреса по DHCP.", {})
 
-	var server := _find_configured_dhcp_server()
+	var server := NetworkSimulator.find_local_dhcp_server(first_failed, true)
+	if server == null:
+		server = NetworkSimulator.find_local_dhcp_server(first_failed, false)
+	if server == null:
+		server = _find_configured_dhcp_server()
+	if server != null and not server.is_operational():
+		var power_window = _open_window(server)
+		if power_window == null:
+			return _hint(
+				"Кликните по %s, чтобы открыть окно сервера." % server.device_name,
+				_world_target(server)
+			)
+		return _hint(
+			"Включите %s." % server.device_name,
+			_window_rect_target(power_window, power_window.get_power_hint_rect())
+		)
 	if server == null or server.get_dhcp_pool().is_empty():
 		if server == null:
 			for candidate in devices_by_id.values():
@@ -909,27 +1259,27 @@ func _hint_for_dhcp_lease(objective: Dictionary) -> Dictionary:
 					server = candidate
 					break
 		if server != null:
-			var server_window = _open_window(server)
-			if server_window == null:
+			var config_window = _open_window(server)
+			if config_window == null:
 				return _hint(
 					"Кликните по %s, чтобы открыть окно сервера." % server.device_name,
 					_world_target(server)
 				)
-			if server_window.services_page != null:
-				server_window.services_page.show_service_page("dhcp")
-			if not server_window.page_services.visible:
+			if config_window.services_page != null:
+				config_window.services_page.show_service_page("dhcp")
+			if not config_window.page_services.visible:
 				return _hint(
 					"Перейдите на вкладку Services.",
-					_window_node_target(server_window, server_window.tab_services)
+					_window_node_target(config_window, config_window.tab_services)
 				)
 			var server_target: Control = (
-				server_window.services_page.dhcp_start_edit
-				if server_window.services_page != null
-				else server_window.services_page
+				config_window.services_page.dhcp_start_edit
+				if config_window.services_page != null
+				else config_window.services_page
 			)
 			return _hint(
 				"Включите DHCP и настройте пул адресов.",
-				_window_node_target(server_window, server_target)
+				_window_node_target(config_window, server_target)
 			)
 
 	var window = _open_window(first_failed)
@@ -994,6 +1344,16 @@ func _hint_for_power(objective: Dictionary) -> Dictionary:
 		)
 
 	return _hint("Состояние питания уже верное.", _world_target(dev))
+
+
+func _hint_for_power_all(objective: Dictionary) -> Dictionary:
+	var power_ids = objective.get("devices", [])
+	if power_ids is Array:
+		for device_id in power_ids:
+			var dev := _device(str(device_id))
+			if dev != null and not dev.is_operational():
+				return _hint_for_power({"device": str(device_id), "on": true, "booted": true})
+	return _hint("Все устройства уже включены и готовы.", {})
 
 
 func _hint_for_ping(objective: Dictionary) -> Dictionary:

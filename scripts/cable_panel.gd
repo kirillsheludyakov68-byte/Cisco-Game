@@ -132,6 +132,10 @@ func handle_device_click(device: Device) -> void:
 
 	if selected_cable == -1:
 		# Кабель не выбран — открываем окно настроек устройства.
+		# Для временно заблокированных устройств (роутеров) окно не открываем,
+		# но в режиме кабеля они остаются доступны как endpoint.
+		if device.config_locked:
+			return
 		_open_device_window(device)
 		return
 

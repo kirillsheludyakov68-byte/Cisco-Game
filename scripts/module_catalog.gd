@@ -226,13 +226,17 @@ const NETWORK_INTERFACES := {
 const BUILTIN_INTERFACES := {
 	"Router": [
 		{
-			"name": "FastEthernet0",
+			"name": "FastEthernet0/0",
 			"kind": "ethernet",
 		},
-		# Оптический порт нужен, чтобы правило Switch ↔ Router по Fiber
-		# можно было проверить на реальных интерфейсах, а не только в таблице.
+		# Два оптических порта нужны для треугольной магистрали D/E/F.
+		# Имена совпадают с заданием, хотя физически это Fiber-интерфейсы.
 		{
-			"name": "Fiber0",
+			"name": "FastEthernet4/0",
+			"kind": "fiber",
+		},
+		{
+			"name": "FastEthernet5/0",
 			"kind": "fiber",
 		},
 	],

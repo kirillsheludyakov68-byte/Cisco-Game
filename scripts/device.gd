@@ -50,6 +50,10 @@ var active_module: String = ""
 # Заглушка, пока настоящее серийное число не задано уровнем.
 @export var serial_number: String = "Serial Number"
 
+# Временная блокировка окна настроек. Кабель по-прежнему можно подключить:
+# проверка выполняется в CablePanel, а не в обработчике клика устройства.
+@export var config_locked: bool = false
+
 # Журнал коммутатора общий для CLI и Equivalent IOS Commands.
 var console: SwitchConsole = SwitchConsole.new()
 var is_booting: bool = false
@@ -1163,6 +1167,36 @@ func set_initial_switch_module(module_name: String, slot_index: int) -> void:
 		return
 	installed_switch_modules[slot_index] = module_name
 	_sync_interfaces_from_module()
+
+
+# Уровень может начаться с полностью пустыми слотами. Коммутатор при
+# создании получает заводские модули, поэтому их нужно явно убрать.
+func clear_initial_modules() -> void:
+	installed_module = ""
+	installed_switch_modules.clear()
+	installed_server_modules.clear()
+	_slot_defaults_initialized = true
+	_sync_interfaces_from_module()
+	_refresh_active_module()
+
+
+# Серверные службы по умолчанию включены. Для учебных уровней, где игрок
+# должен настроить их сам, возвращаем чистое состояние, сохраняя файлы HTTP.
+func reset_server_services() -> void:
+	if device_type != "Server":
+		return
+	http_service_enabled = false
+	https_service_enabled = false
+	email_smtp_enabled = false
+	email_pop3_enabled = false
+	email_domain = "local"
+	email_users.clear()
+	email_messages.clear()
+	dns_service_enabled = false
+	dns_records.clear()
+	dns_cache.clear()
+	clear_dhcp_config()
+	configuration_changed.emit()
 
 
 func set_hostname(value: String) -> bool:

@@ -55,7 +55,7 @@ const CABLE_RULES := {
 		"straight": false,
 		"crossover": true,
 		"wireless": false,
-		"fiber": false,
+		"fiber": true,
 	},
 	"AccessPoint|PC": {
 		"straight": false,
@@ -337,7 +337,41 @@ func refresh_dhcp_leases() -> void:
 
 func _find_dhcp_server(client, servers: Array):
 	for server in servers:
-		if _find_route_path(client, server, true).is_empty():
+		var path := _find_route_path(client, server, true)
+		if path.is_empty():
+			continue
+		# DHCP не проходит через маршрутизатор: сервер обслуживает только
+		# свой широковещательный домен. Иначе один сервер из сети A выдавал бы
+		# адреса клиентам B и C, как только между роутерами появится кабель.
+		if _path_contains_router(path):
+			continue
+		return server
+	return null
+
+
+func _path_contains_router(path: Array) -> bool:
+	for node in path:
+		if node is Device and node.device_type == "Router":
+			return true
+	return false
+
+
+# Подсказка должна вести к серверу из той же сети, а не к первому
+# настроенному серверу уровня. require_configured=false ищет любой сервер
+# в локальном сегменте, даже если он ещё выключен или не настроен.
+func find_local_dhcp_server(client: Device, require_configured: bool = true) -> Device:
+	if client == null or not is_instance_valid(client):
+		return null
+	for server in devices:
+		if server == null or not is_instance_valid(server):
+			continue
+		if not (server is Device) or str(server.device_type) != "Server":
+			continue
+		if require_configured \
+				and (not server.dhcp_service_enabled or not _is_operational(server)):
+			continue
+		var path := _find_route_path(client, server, false)
+		if path.is_empty() or _path_contains_router(path):
 			continue
 		return server
 	return null
