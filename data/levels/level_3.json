@@ -17,42 +17,42 @@
       "id": "pc0",
       "type": "PC",
       "name": "PC0",
-      "position": [70, 100],
+      "position": [425, 160],
       "power": false
     },
     {
       "id": "server0",
       "type": "Server",
       "name": "Server0",
-      "position": [230, 100],
+      "position": [845, 160],
       "power": false
     },
     {
       "id": "ap0",
       "type": "AccessPoint",
       "name": "AP0",
-      "position": [390, 100],
+      "position": [520, 55],
       "power": false
     },
     {
       "id": "tablet0",
       "type": "Tablet",
       "name": "Tablet0",
-      "position": [550, 100],
+      "position": [760, 55],
       "power": false
     },
     {
       "id": "sw0",
       "type": "Switch",
       "name": "Switch0",
-      "position": [710, 100],
+      "position": [640, 160],
       "power": false
     },
     {
       "id": "router0",
       "type": "Router",
       "name": "Router0",
-      "position": [880, 100],
+      "position": [640, 380],
       "power": false,
       "config_locked": true
     },
@@ -60,42 +60,42 @@
       "id": "pc1",
       "type": "PC",
       "name": "PC1",
-      "position": [70, 310],
+      "position": [1185, 405],
       "power": false
     },
     {
       "id": "server1",
       "type": "Server",
       "name": "Server1",
-      "position": [230, 310],
+      "position": [1000, 405],
       "power": false
     },
     {
       "id": "ap1",
       "type": "AccessPoint",
       "name": "AP1",
-      "position": [390, 310],
+      "position": [1000, 265],
       "power": false
     },
     {
       "id": "laptop0",
       "type": "Laptop",
       "name": "Laptop0",
-      "position": [550, 310],
+      "position": [1140, 265],
       "power": false
     },
     {
       "id": "sw1",
       "type": "Switch",
       "name": "Switch1",
-      "position": [710, 310],
+      "position": [1185, 595],
       "power": false
     },
     {
       "id": "router1",
       "type": "Router",
       "name": "Router1",
-      "position": [1040, 310],
+      "position": [795, 590],
       "power": false,
       "config_locked": true
     },
@@ -103,35 +103,35 @@
       "id": "pc2",
       "type": "PC",
       "name": "PC2",
-      "position": [70, 520],
+      "position": [95, 405],
       "power": false
     },
     {
       "id": "server2",
       "type": "Server",
       "name": "Server2",
-      "position": [230, 520],
+      "position": [270, 405],
       "power": false
     },
     {
       "id": "printer0",
       "type": "Printer",
       "name": "Printer0",
-      "position": [390, 520],
+      "position": [270, 265],
       "power": false
     },
     {
       "id": "sw2",
       "type": "Switch",
       "name": "Switch2",
-      "position": [550, 520],
+      "position": [95, 595],
       "power": false
     },
     {
       "id": "router2",
       "type": "Router",
       "name": "Router2",
-      "position": [720, 520],
+      "position": [435, 590],
       "power": false,
       "config_locked": true
     }

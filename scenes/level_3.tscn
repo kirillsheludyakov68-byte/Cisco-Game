@@ -11,3 +11,81 @@ level_path = "res://data/levels/level_3.json"
 [node name="CablePanel" parent="." instance=ExtResource("2_cable")]
 
 [node name="TaskPanel" parent="." instance=ExtResource("3_task")]
+
+[node name="NetworkA" type="Label" parent="."]
+offset_left = 650.0
+offset_top = 250.0
+offset_right = 750.0
+offset_bottom = 280.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.12, 0.15, 0.2, 1)
+theme_override_colors/font_outline_color = Color(1, 1, 1, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "Сеть A"
+horizontal_alignment = 1
+
+[node name="NetworkF" type="Label" parent="."]
+offset_left = 460.0
+offset_top = 455.0
+offset_right = 560.0
+offset_bottom = 485.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.12, 0.15, 0.2, 1)
+theme_override_colors/font_outline_color = Color(1, 1, 1, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "Сеть F"
+horizontal_alignment = 1
+
+[node name="NetworkD" type="Label" parent="."]
+offset_left = 730.0
+offset_top = 455.0
+offset_right = 830.0
+offset_bottom = 485.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.12, 0.15, 0.2, 1)
+theme_override_colors/font_outline_color = Color(1, 1, 1, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "Сеть D"
+horizontal_alignment = 1
+
+[node name="NetworkC" type="Label" parent="."]
+offset_left = 235.0
+offset_top = 640.0
+offset_right = 335.0
+offset_bottom = 670.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.12, 0.15, 0.2, 1)
+theme_override_colors/font_outline_color = Color(1, 1, 1, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "Сеть C"
+horizontal_alignment = 1
+
+[node name="NetworkE" type="Label" parent="."]
+offset_left = 580.0
+offset_top = 640.0
+offset_right = 680.0
+offset_bottom = 670.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.12, 0.15, 0.2, 1)
+theme_override_colors/font_outline_color = Color(1, 1, 1, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "Сеть E"
+horizontal_alignment = 1
+
+[node name="NetworkB" type="Label" parent="."]
+offset_left = 960.0
+offset_top = 640.0
+offset_right = 1060.0
+offset_bottom = 670.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.12, 0.15, 0.2, 1)
+theme_override_colors/font_outline_color = Color(1, 1, 1, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "Сеть B"
+horizontal_alignment = 1
