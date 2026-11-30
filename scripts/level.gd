@@ -149,10 +149,10 @@ func _apply_textures(device: Device, device_type: String) -> void:
 				device.texture_hub = load("res://assets/fix levl2/Hub.svg")
 		"Server":
 			device.texture_server_on = load("res://assets/fix levl2/Server.svg")
-			device.texture_server_off = load("res://assets/devices/Server_off.png")
+			device.texture_server_off = load("res://assets/fix levl2/Server.svg")
 		"Printer":
 			device.texture_printer_on = load("res://assets/fix levl2/Printer.svg")
-			device.texture_printer_off = load("res://assets/devices/Printer_off.png")
+			device.texture_printer_off = load("res://assets/fix levl2/Printer.svg")
 		"Laptop":
 			device.texture_laptop_on = load("res://assets/fix levl2/Laptop.svg")
 		"Tablet":

@@ -5,6 +5,7 @@ class_name Device
 # верхнюю часть. Смещаем рисунок вверх, чтобы кабель на уровне сходился
 # ровно в середине корпуса точки доступа.
 const AP_CABLE_OFFSET := Vector2(0.0, -48.5)
+const POWERED_OFF_MODULATE := Color(0.65, 0.65, 0.65, 1.0)
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var name_label: Label = $NameLabel
@@ -19,6 +20,7 @@ var is_powered_on: bool = true:
 			reset_command_prompt_session()
 		_refresh_active_module()
 		_apply_texture_by_type()
+		_fit_sprite_to_collision()
 		if device_type == "Switch" and not _suppress_power_boot:
 			if value:
 				_start_switch_boot()
@@ -247,6 +249,18 @@ func _apply_texture_by_type() -> void:
 			# На главной панели уровня планшет всегда показан одной и той же
 			# иконкой; состояние питания отображается только в окне устройства.
 			if texture_tablet_on: sprite.texture = texture_tablet_on
+	_apply_power_modulate()
+
+
+func _apply_power_modulate() -> void:
+	if sprite:
+		sprite.modulate = _get_base_modulate()
+
+
+func _get_base_modulate() -> Color:
+	if (device_type == "Server" or device_type == "Printer") and not is_powered_on:
+		return POWERED_OFF_MODULATE
+	return Color(1, 1, 1)
 
 
 func _get_texture_content_offset(texture: Texture2D) -> Vector2:
@@ -284,19 +298,21 @@ func _on_click_area_input_event(_viewport: Node, event: InputEvent, _shape_idx: 
 
 func _on_mouse_entered() -> void:
 	if sprite:
-		sprite.modulate = Color(1.2, 1.2, 1.2)
+		var base := _get_base_modulate()
+		sprite.modulate = Color(base.r * 1.2, base.g * 1.2, base.b * 1.2, base.a)
 
 func _on_mouse_exited() -> void:
 	if sprite:
-		sprite.modulate = Color(1, 1, 1)
+		sprite.modulate = _get_base_modulate()
 
 func highlight(color: Color) -> void:
 	if sprite:
-		sprite.modulate = color
+		var base := _get_base_modulate()
+		sprite.modulate = Color(color.r * base.r, color.g * base.g, color.b * base.b, color.a)
 
 func reset_highlight() -> void:
 	if sprite:
-		sprite.modulate = Color(1, 1, 1)
+		sprite.modulate = _get_base_modulate()
 
 
 # --- Сетевая конфигурация ---
