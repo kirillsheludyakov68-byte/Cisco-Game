@@ -65,6 +65,28 @@ func _test_level_3() -> void:
 	_expect(not server0.dhcp_service_enabled, "Server0 DHCP must start disabled.")
 	_expect(not server0.dns_service_enabled, "Server0 DNS must start disabled.")
 
+	for icon_id in ["server0", "server1", "server2", "printer0"]:
+		var icon_device = level.devices_by_id.get(icon_id)
+		_expect(icon_device != null, "Missing server/printer icon device: " + icon_id)
+		if icon_device == null:
+			continue
+		var off_texture: Texture2D = (
+			icon_device.texture_server_off
+			if icon_device.device_type == "Server"
+			else icon_device.texture_printer_off
+		)
+		_expect(
+			off_texture != null and off_texture.get_size().x >= 100.0,
+			icon_id + " must use the full-size SVG icon while powered off."
+		)
+		var off_width: float = icon_device.sprite.texture.get_size().x * icon_device.sprite.scale.x
+		_expect(off_width >= 80.0, icon_id + " off icon must be scaled to the device size.")
+
+		icon_device.set_power(true)
+		var on_width: float = icon_device.sprite.texture.get_size().x * icon_device.sprite.scale.x
+		_expect(on_width >= 80.0, icon_id + " on icon must be scaled to the device size.")
+		icon_device.set_power(false)
+
 	var task_panel = level.get_node("TaskPanel")
 	_expect(task_panel.steps_scroll != null, "TaskPanel must have a scroll container.")
 	_expect(task_panel.steps_vbox.get_parent() == task_panel.steps_scroll, "Steps must be inside the scroll container.")
