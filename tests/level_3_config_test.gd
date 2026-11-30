@@ -81,6 +81,13 @@ func _test_level_3() -> void:
 		)
 		var off_width: float = icon_device.sprite.texture.get_size().x * icon_device.sprite.scale.x
 		_expect(off_width >= 80.0, icon_id + " off icon must be scaled to the device size.")
+		var off_modulate: Color = icon_device.sprite.modulate
+		_expect(
+			is_equal_approx(off_modulate.r, 1.0)
+			and is_equal_approx(off_modulate.g, 1.0)
+			and is_equal_approx(off_modulate.b, 1.0),
+			icon_id + " must stay bright while powered off, like level 2."
+		)
 
 		icon_device.set_power(true)
 		var on_width: float = icon_device.sprite.texture.get_size().x * icon_device.sprite.scale.x
