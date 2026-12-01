@@ -23,13 +23,21 @@ const PT_REPEATER_NM_1CE := "PT-REPEATER-NM-1CE"
 const PT_REPEATER_NM_1CFE := "PT-REPEATER-NM-1CFE"
 const PT_REPEATER_NM_1FGE := "PT-REPEATER-NM-1FGE"
 
+# Съёмные модули маршрутизатора PT.
+const PT_ROUTER_NM_1CE := "PT-ROUTER-NM-1CE"
+const PT_ROUTER_NM_1CFE := "PT-ROUTER-NM-1CFE"
+const PT_ROUTER_NM_1FGE := "PT-ROUTER-NM-1FGE"
+const PT_ROUTER_NM_1S := "PT-ROUTER-NM-1S"
+
 const SWITCH_SLOT_COUNT := 10
 const HUB_SLOT_COUNT := 10
 # У сервера два слота: верхний (0) и нижний (1).
 const SERVER_SLOT_COUNT := 2
+# Корпус PT-маршрутизатора рассчитан на десять модульных отсеков.
+const ROUTER_SLOT_COUNT := 10
 
 # Устройства с десятью слотами съёмных модулей.
-const SLOT_DEVICE_TYPES: Array[String] = ["Switch", "Hub"]
+const SLOT_DEVICE_TYPES: Array[String] = ["Switch", "Hub", "Router"]
 
 # Устройства, которые используют съёмные host-модули.
 const HOST_MODULE_DEVICE_TYPES: Array[String] = [
@@ -81,6 +89,14 @@ const HUB_MODULES: Array[String] = [
 	PT_SWITCH_NM_1FGE,
 ]
 
+# Модули маршрутизатора. Порядок совпадает с панелью Modules.
+const ROUTER_MODULES: Array[String] = [
+	PT_ROUTER_NM_1CE,
+	PT_ROUTER_NM_1CFE,
+	PT_ROUTER_NM_1FGE,
+	PT_ROUTER_NM_1S,
+]
+
 # Модули, которые устанавливаются в единственный слот точки доступа.
 const ACCESS_POINT_MODULES: Array[String] = [
 	PT_REPEATER_NM_1CE,
@@ -103,6 +119,16 @@ const DEFAULT_SWITCH_MODULES := {
 # пусты: порты появляются только после установки модуля.
 const DEFAULT_HUB_MODULES := {}
 
+# Заводская конфигурация маршрутизатора: четыре модуля в четырёх правых
+# отсеках (слот 0 — крайний справа). Это даёт интерфейсы FastEthernet0/0,
+# Ethernet1/0, GigabitEthernet2/0 и Serial3/0, как в эталонном окне.
+const DEFAULT_ROUTER_MODULES := {
+	0: PT_ROUTER_NM_1CFE,
+	1: PT_ROUTER_NM_1CE,
+	2: PT_ROUTER_NM_1FGE,
+	3: PT_ROUTER_NM_1S,
+}
+
 const ICON_PATHS := {
 	WMP300N: "res://assets/modules/wmp300n.jpg",
 	PT_HOST_NM_1AM: "res://assets/modules/pt-host-nm-1am.jpg",
@@ -119,6 +145,10 @@ const ICON_PATHS := {
 	PT_REPEATER_NM_1CE: "res://assets/devices/gPTRepeaterNM-1CE.png",
 	PT_REPEATER_NM_1CFE: "res://assets/devices/gPTRepeaterNM-1CFE.png",
 	PT_REPEATER_NM_1FGE: "res://assets/Switch/modules/gPTSwitchNM-1FGE.png",
+	PT_ROUTER_NM_1CE: "res://assets/lvl3 router/gPTRouterNM-1CE.png",
+	PT_ROUTER_NM_1CFE: "res://assets/lvl3 router/gPTRouterNM-1CFE.png",
+	PT_ROUTER_NM_1FGE: "res://assets/lvl3 router/gPTRouterNM-1FGE.png",
+	PT_ROUTER_NM_1S: "res://assets/lvl3 router/gPTRouterNM-1S.png",
 }
 
 const DESCRIPTIONS := {
@@ -137,6 +167,10 @@ const DESCRIPTIONS := {
 	PT_REPEATER_NM_1CE: "Модуль повторителя PT-REPEATER-NM-1CE добавляет хабу один порт Ethernet 10 Мбит/с для подключения оконечных устройств или другого концентратора.",
 	PT_REPEATER_NM_1CFE: "Модуль повторителя PT-REPEATER-NM-1CFE добавляет хабу один порт Fast Ethernet 100 Мбит/с для подключения оконечных устройств или другого концентратора.",
 	PT_REPEATER_NM_1FGE: "Однопортовый сетевой модуль Cisco Gigabit Ethernet (PT-REPEATER-NM-1FGE) обеспечивает оптическое подключение Gigabit Ethernet для доступа к маршрутизаторам. Модуль поддерживается Cisco 2691, Cisco 3660, Cisco 3725 и Cisco 3745. Модуль имеет один слот GBIC для любого стандартного медного или оптического Cisco GBIC.",
+	PT_ROUTER_NM_1CE: "Сетевой модуль PT-ROUTER-NM-1CE имеет один порт Ethernet, который может подключать магистраль локальной сети. Магистраль также поддерживает шесть соединений PRI для агрегации линий ISDN либо 24 синхронных/асинхронных порта.",
+	PT_ROUTER_NM_1CFE: "Сетевой модуль PT-ROUTER-NM-1CFE предоставляет один интерфейс Fast Ethernet для работы с медным кабелем. Он подходит для широкого спектра приложений локальных сетей и поддерживает множество интернет-технологий и стандартов. Однопортовые модули обеспечивают автоопределение 10/100BaseTX или 100BaseFX; версия TX (медь) поддерживает развёртывание VLAN.",
+	PT_ROUTER_NM_1FGE: "Однопортовый сетевой модуль Cisco Gigabit Ethernet (PT-ROUTER-NM-1FGE) обеспечивает подключение Gigabit Ethernet для маршрутизаторов доступа. Модуль поддерживается Cisco 2691, Cisco 3660, Cisco 3725 и Cisco 3745. Модуль имеет один слот GBIC для любого стандартного медного или оптического Cisco GBIC.",
+	PT_ROUTER_NM_1S: "Сетевой модуль PT-ROUTER-NM-1S обеспечивает одно последовательное соединение с удалёнными площадками или устаревшими последовательными устройствами, такими как концентраторы SDLC, системы сигнализации и устройства packet over SONET (POS).",
 }
 
 # Интерфейсы, которые физически предоставляют модули host-устройств.
@@ -294,7 +328,8 @@ static func has_module(module_name: String) -> bool:
 	return MODULES.has(module_name) \
 		or LAPTOP_MODULES.has(module_name) \
 		or PRINTER_MODULES.has(module_name) \
-		or ACCESS_POINT_MODULES.has(module_name)
+		or ACCESS_POINT_MODULES.has(module_name) \
+		or ROUTER_MODULES.has(module_name)
 
 
 static func is_access_point_module(module_name: String) -> bool:
@@ -324,6 +359,8 @@ static func get_slot_count(device_type: String) -> int:
 		return SWITCH_SLOT_COUNT
 	if device_type == "Server":
 		return SERVER_SLOT_COUNT
+	if device_type == "Router":
+		return ROUTER_SLOT_COUNT
 	return 0
 
 
@@ -337,6 +374,9 @@ static func get_slot_modules(device_type: String) -> Array[String]:
 			result.append(module_name)
 	elif device_type == "Server":
 		for module_name in SERVER_MODULES:
+			result.append(module_name)
+	elif device_type == "Router":
+		for module_name in ROUTER_MODULES:
 			result.append(module_name)
 	return result
 
@@ -416,11 +456,76 @@ static func get_switch_interface_name(module_name: String, slot_index: int) -> S
 	return get_slot_interface_name(module_name, slot_index)
 
 
+# Интерфейсы маршрутизатора называются так же, как в Cisco IOS:
+# тип + номер слота + "/0". Например, 1CFE в слоте 0 — FastEthernet0/0.
+static func get_router_interface_name(module_name: String, slot_index: int) -> String:
+	var prefix := ""
+	match module_name:
+		PT_ROUTER_NM_1CE:
+			prefix = "Ethernet"
+		PT_ROUTER_NM_1CFE:
+			prefix = "FastEthernet"
+		PT_ROUTER_NM_1FGE:
+			prefix = "GigabitEthernet"
+		PT_ROUTER_NM_1S:
+			prefix = "Serial"
+		_:
+			return ""
+	return "%s%d/0" % [prefix, slot_index]
+
+
+static func get_router_interface_spec(module_name: String, slot_index: int) -> Dictionary:
+	if not ROUTER_MODULES.has(module_name):
+		return {}
+	if slot_index < 0 or slot_index >= ROUTER_SLOT_COUNT:
+		return {}
+
+	var interface_name := get_router_interface_name(module_name, slot_index)
+	if interface_name.is_empty():
+		return {}
+
+	var interface_kind := "ethernet"
+	var bandwidth_mbps := 10
+	var bandwidth_kbps := 0
+	var bandwidth_mode := DeviceInterface.BANDWIDTH_10MBPS
+	match module_name:
+		PT_ROUTER_NM_1CE:
+			bandwidth_mode = DeviceInterface.BANDWIDTH_10MBPS
+		PT_ROUTER_NM_1CFE:
+			bandwidth_mbps = 100
+			bandwidth_mode = DeviceInterface.BANDWIDTH_100MBPS
+		PT_ROUTER_NM_1FGE:
+			# Модуль 1FGE в PT используется и для оптических магистралей.
+			interface_kind = "fiber"
+			bandwidth_mbps = 1000
+			bandwidth_mode = DeviceInterface.BANDWIDTH_1000MBPS
+		PT_ROUTER_NM_1S:
+			interface_kind = "serial"
+			bandwidth_mbps = 0
+			bandwidth_kbps = 1544
+			bandwidth_mode = DeviceInterface.BANDWIDTH_AUTO
+
+	return {
+		"name": interface_name,
+		"kind": interface_kind,
+		"source_module": module_name,
+		"slot_index": slot_index,
+		"bandwidth_mbps": bandwidth_mbps,
+		"bandwidth_kbps": bandwidth_kbps,
+		"bandwidth_mode": bandwidth_mode,
+		"duplex_mode": DeviceInterface.DUPLEX_AUTO,
+		"ipv4_mode": NetworkSettings.IPV4_STATIC,
+		"ipv6_mode": NetworkSettings.IPV6_STATIC,
+	}
+
+
 static func get_slot_interface_spec(
 	device_type: String,
 	module_name: String,
 	slot_index: int
 ) -> Dictionary:
+	if device_type == "Router":
+		return get_router_interface_spec(module_name, slot_index)
 	if not has_slot_module(device_type, module_name):
 		return {}
 	var interface_name := get_slot_interface_name(module_name, slot_index)
@@ -467,11 +572,23 @@ static func get_slot_bandwidth_options(module_name: String) -> Array[Dictionary]
 				{"label": "100 Mbps", "value": "100mbps"},
 				{"label": "Auto", "value": "auto"},
 			]
-		PT_SWITCH_NM_1FGE, PT_REPEATER_NM_1FGE:
+		PT_SWITCH_NM_1FGE, PT_REPEATER_NM_1FGE, PT_ROUTER_NM_1FGE:
 			result = [
 				{"label": "1000 Mbps", "value": "1000mbps"},
 				{"label": "Auto", "value": "auto"},
 			]
+		PT_ROUTER_NM_1CE:
+			result = [
+				{"label": "10 Mbps", "value": "10mbps"},
+				{"label": "Auto", "value": "auto"},
+			]
+		PT_ROUTER_NM_1CFE:
+			result = [
+				{"label": "100 Mbps", "value": "100mbps"},
+				{"label": "Auto", "value": "auto"},
+			]
+		PT_ROUTER_NM_1S:
+			result = []
 	return result
 
 
@@ -568,6 +685,8 @@ static func get_default_slot_modules(device_type: String) -> Dictionary:
 		return DEFAULT_HUB_MODULES.duplicate(true)
 	if device_type == "Switch":
 		return DEFAULT_SWITCH_MODULES.duplicate(true)
+	if device_type == "Router":
+		return DEFAULT_ROUTER_MODULES.duplicate(true)
 	return {}
 
 
