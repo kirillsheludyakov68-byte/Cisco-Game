@@ -46,6 +46,7 @@ func refresh() -> void:
 	_updating = true
 	var routes := device.get_static_routes()
 	for child in routes_list.get_children():
+		routes_list.remove_child(child)
 		child.queue_free()
 	empty_label.visible = routes.is_empty()
 	for index in range(routes.size()):

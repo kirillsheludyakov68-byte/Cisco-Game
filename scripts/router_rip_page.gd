@@ -47,6 +47,7 @@ func refresh() -> void:
 	network_edit.editable = device.rip_enabled
 	add_button.disabled = not device.rip_enabled
 	for child in networks_list.get_children():
+		networks_list.remove_child(child)
 		child.queue_free()
 	empty_label.visible = device.rip_networks.is_empty()
 	for network in device.rip_networks:
