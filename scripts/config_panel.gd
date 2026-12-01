@@ -237,8 +237,11 @@ func _show_router_section(section: String) -> void:
 	router_static_page.visible = page == router_static_page
 	router_rip_page.visible = page == router_rip_page
 	interface_page_host.visible = false
-	if page != null and page.has_method("refresh"):
-		page.refresh()
+	if page != null:
+		if page.has_method("setup"):
+			page.setup(device, selected_interface_name)
+		if page.has_method("refresh"):
+			page.refresh()
 	_update_nav_selection()
 
 
