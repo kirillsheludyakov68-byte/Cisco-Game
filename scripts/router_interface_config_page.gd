@@ -45,11 +45,19 @@ func _ready() -> void:
 	_fill_duplex_options()
 
 
-func setup(dev: Device, interface_name: String = "") -> void:
+func setup(dev: Device, interface_data = null, _source_module: String = "") -> void:
 	_disconnect_device()
 	device = dev
 	network_interface = null
-	if device != null and not interface_name.is_empty():
+	var interface_name := ""
+	if interface_data is DeviceInterface:
+		network_interface = interface_data
+		interface_name = interface_data.interface_name
+	elif interface_data is String:
+		interface_name = interface_data
+	elif interface_data != null:
+		interface_name = str(interface_data)
+	if device != null and network_interface == null and not interface_name.is_empty():
 		network_interface = device.get_interface(interface_name)
 	if device != null:
 		device.console.line_added.connect(_on_console_line_added)
