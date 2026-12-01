@@ -175,6 +175,12 @@ func _apply_styles() -> void:
 	ConfigStyles.apply_bold_label(header_label, 16)
 	ConfigStyles.apply_bold_label(equivalent_header, 13)
 	ConfigStyles.apply_bold_label($Root/VBox/BodyScroll/Body/RoutesPanel/RoutesVBox/Title, 13)
+	for header_path in ["NetworkHeader", "MaskHeader", "NextHopHeader", "ActionHeader"]:
+		ConfigStyles.apply_label(
+			$Root/VBox/BodyScroll/Body/RoutesPanel/RoutesVBox/HeaderRow.get_node(header_path),
+			12,
+			true
+		)
 	ConfigStyles.apply_label($Root/VBox/BodyScroll/Body/Fields/NetworkLabel)
 	ConfigStyles.apply_label($Root/VBox/BodyScroll/Body/Fields/MaskLabel)
 	ConfigStyles.apply_label($Root/VBox/BodyScroll/Body/Fields/NextHopLabel)
