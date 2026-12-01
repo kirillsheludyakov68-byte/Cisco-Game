@@ -389,7 +389,10 @@ func set_interface_enabled(interface_name: String, enabled: bool) -> void:
 	if iface == null or iface.enabled == enabled:
 		return
 	iface.enabled = enabled
-	_log_console("%s is %s" % [interface_name, "up" if enabled else "down"])
+	if device_type == "Router":
+		_log_console("no shutdown" if enabled else "shutdown")
+	else:
+		_log_console("%s is %s" % [interface_name, "up" if enabled else "down"])
 	configuration_changed.emit()
 
 
@@ -416,12 +419,18 @@ func set_interface_ipv4_config(interface_name: String, ipv4: String, mask: Strin
 	var iface := get_interface(interface_name)
 	if iface == null:
 		return false
+	var changed := iface.ipv4_address != ipv4 or iface.subnet_mask != mask
 	iface.ipv4_address = ipv4
 	iface.subnet_mask = mask
 	if iface == get_primary_interface():
 		_pending_ipv4 = ipv4
 		_pending_mask = mask
-	configuration_changed.emit()
+	if changed:
+		if ipv4.is_empty():
+			_log_console("no ip address")
+		else:
+			_log_console("ip address %s %s" % [ipv4, mask])
+		configuration_changed.emit()
 	return true
 
 
@@ -479,7 +488,13 @@ func set_interface_bandwidth(interface_name: String, mode: String, mbps: int = 1
 	iface.bandwidth_mode = mode
 	if mode != DeviceInterface.BANDWIDTH_AUTO:
 		iface.bandwidth_mbps = maxi(mbps, 1)
-	_log_console("%s bandwidth set to %s" % [interface_name, mode])
+	if device_type == "Router":
+		if mode == DeviceInterface.BANDWIDTH_AUTO:
+			_log_console("no bandwidth")
+		else:
+			_log_console("bandwidth %d" % (maxi(mbps, 1) * 1000))
+	else:
+		_log_console("%s bandwidth set to %s" % [interface_name, mode])
 	configuration_changed.emit()
 
 
@@ -492,7 +507,10 @@ func set_interface_duplex(interface_name: String, mode: String) -> void:
 	if iface == null or iface.duplex_mode == mode:
 		return
 	iface.duplex_mode = mode
-	_log_console("%s duplex set to %s" % [interface_name, mode])
+	if device_type == "Router":
+		_log_console("duplex %s" % mode)
+	else:
+		_log_console("%s duplex set to %s" % [interface_name, mode])
 	configuration_changed.emit()
 
 
@@ -1408,7 +1426,10 @@ func set_hostname(value: String) -> bool:
 	if hostname == trimmed:
 		return true
 	hostname = trimmed
-	_log_console("Hostname set to %s" % hostname)
+	if device_type == "Router":
+		_log_console("hostname %s" % hostname)
+	else:
+		_log_console("Hostname set to %s" % hostname)
 	return true
 
 
