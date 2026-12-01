@@ -1,7 +1,7 @@
 {
   "id": 3,
   "title": "Уровень 3. Сети A, B и C",
-  "description": "Соберите топологию из трёх локальных сетей: установите модули, проложите кабели, настройте Wi-Fi и базовые службы. Маршрутизаторы пока выключены и недоступны для настройки: их питание, RIP и межсетевая маршрутизация появятся на следующем этапе.",
+  "description": "Соберите топологию из трёх локальных сетей: установите модули, проложите кабели, настройте Wi-Fi, базовые службы и маршрутизаторы. На каждом маршрутизаторе уже установлены четыре модуля: FastEthernet0/0, Ethernet1/0, GigabitEthernet2/0 и Serial3/0.",
   "hints": -1,
   "empty_module_slots": true,
   "reset_server_services": true,
@@ -53,8 +53,7 @@
       "type": "Router",
       "name": "Router0",
       "position": [640, 380],
-      "power": false,
-      "config_locked": true
+      "power": false
     },
     {
       "id": "pc1",
@@ -96,8 +95,7 @@
       "type": "Router",
       "name": "Router1",
       "position": [795, 590],
-      "power": false,
-      "config_locked": true
+      "power": false
     },
     {
       "id": "pc2",
@@ -132,8 +130,7 @@
       "type": "Router",
       "name": "Router2",
       "position": [435, 590],
-      "power": false,
-      "config_locked": true
+      "power": false
     }
   ],
   "connections": [],
@@ -363,7 +360,7 @@
       "to": "router1",
       "cable": "fiber",
       "interface_kind": "fiber",
-      "text": "Соедините Router0 (FastEthernet5/0) и Router1 (FastEthernet4/0) оптоволоконным кабелем (сеть D)."
+      "text": "Соедините Router0 и Router1 оптоволоконным кабелем через GigabitEthernet2/0 (сеть D)."
     },
     {
       "id": "cable_r1_r2",
@@ -372,7 +369,7 @@
       "to": "router2",
       "cable": "fiber",
       "interface_kind": "fiber",
-      "text": "Соедините Router1 (FastEthernet5/0) и Router2 (FastEthernet5/0) оптоволоконным кабелем (сеть E)."
+      "text": "Соедините Router1 и Router2 оптоволоконным кабелем через GigabitEthernet2/0 (сеть E)."
     },
     {
       "id": "cable_r0_r2",
@@ -381,13 +378,40 @@
       "to": "router2",
       "cable": "fiber",
       "interface_kind": "fiber",
-      "text": "Соедините Router0 (FastEthernet4/0) и Router2 (FastEthernet4/0) оптоволоконным кабелем (сеть F)."
+      "text": "Соедините Router0 и Router2 оптоволоконным кабелем через GigabitEthernet2/0 (сеть F)."
+    },
+    {
+      "id": "ip_router0_lan",
+      "type": "static_ip",
+      "device": "router0",
+      "interface": "FastEthernet0/0",
+      "ip": "83.16.0.1",
+      "mask": "255.255.255.0",
+      "text": "На Router0 задайте адрес 83.16.0.1/24 на интерфейсе FastEthernet0/0."
+    },
+    {
+      "id": "ip_router1_lan",
+      "type": "static_ip",
+      "device": "router1",
+      "interface": "FastEthernet0/0",
+      "ip": "195.16.13.1",
+      "mask": "255.255.255.0",
+      "text": "На Router1 задайте адрес 195.16.13.1/24 на интерфейсе FastEthernet0/0."
+    },
+    {
+      "id": "ip_router2_lan",
+      "type": "static_ip",
+      "device": "router2",
+      "interface": "FastEthernet0/0",
+      "ip": "12.163.1.1",
+      "mask": "255.255.255.0",
+      "text": "На Router2 задайте адрес 12.163.1.1/24 на интерфейсе FastEthernet0/0."
     },
     {
       "id": "power_all",
       "type": "power_all",
-      "devices": ["pc0", "server0", "ap0", "tablet0", "sw0", "pc1", "server1", "ap1", "laptop0", "sw1", "pc2", "server2", "printer0", "sw2"],
-      "text": "Включите коммутаторы, серверы, ПК, точки доступа, планшет, ноутбук и принтер. Маршрутизаторы пока выключены: их питание и настройка появятся на следующем этапе."
+      "devices": ["pc0", "server0", "ap0", "tablet0", "sw0", "router0", "pc1", "server1", "ap1", "laptop0", "sw1", "router1", "pc2", "server2", "printer0", "sw2", "router2"],
+      "text": "Включите все устройства, включая маршрутизаторы. После загрузки IOS маршрутизаторы будут доступны для настройки."
     },
     {
       "id": "wifi_ap0",
