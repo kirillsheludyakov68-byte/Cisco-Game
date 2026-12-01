@@ -1,7 +1,7 @@
 extends Node
 
-# Headless-проверка каркаса уровня 3: топология, пустые модули,
-# заблокированные роутеры, прокрутка заданий и новые типы целей.
+# Headless-проверка уровня 3: топология, модули роутера, прокрутка заданий
+# и новые типы целей.
 # Запуск:
 #   godot --headless --path . res://tests/level_3_config_test.tscn
 
@@ -34,13 +34,16 @@ func _test_level_3() -> void:
 		_expect(router != null, "Missing router: " + router_id)
 		if router == null:
 			continue
-		_expect(router.config_locked, router_id + " must be config-locked.")
+		_expect(not router.config_locked, router_id + " must be configurable.")
 		_expect(not router.is_powered_on, router_id + " must start powered off.")
 		_expect(
 			router.get_interface_names() == [
-				"FastEthernet0/0", "FastEthernet4/0", "FastEthernet5/0"
+				"FastEthernet0/0",
+				"Ethernet1/0",
+				"GigabitEthernet2/0",
+				"Serial3/0",
 			],
-			router_id + " must expose the assignment ports."
+			router_id + " must expose the four installed module ports."
 		)
 
 	var switch0 = level.devices_by_id.get("sw0")
@@ -114,8 +117,16 @@ func _test_level_3() -> void:
 	_expect(not level.evaluate_objective(objectives["module_pc0"]), "PC0 module objective must start incomplete.")
 	_expect(not level.evaluate_objective(objectives["power_all"]), "Power objective must start incomplete.")
 	_expect(
-		not (objectives["power_all"].get("devices", []) as Array).has("router0"),
-		"Power objective must not require locked routers."
+		(objectives["power_all"].get("devices", []) as Array).has("router0"),
+		"Power objective must include the configurable routers."
+	)
+
+	router0.set_interface_ipv4_config(
+		"FastEthernet0/0", "83.16.0.1", "255.255.255.0"
+	)
+	_expect(
+		level.evaluate_objective(objectives["ip_router0_lan"]),
+		"Router0 LAN address objective must complete."
 	)
 
 	var pc0 = level.devices_by_id["pc0"]
