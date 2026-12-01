@@ -31,6 +31,13 @@ func _test_router_model() -> void:
 	_expect(router.get_interface("GigabitEthernet2/0").interface_kind == "fiber", "1FGE must expose fiber.")
 	_expect(router.get_interface("Serial3/0").interface_kind == "serial", "1S must expose serial.")
 
+	var removed := router.remove_module_from_slot(1)
+	_expect(removed.get("ok", false), "Router module must be removable while off.")
+	_expect(not router.get_interface_names().has("Ethernet1/0"), "Removing 1CE must remove Ethernet1/0.")
+	var installed := router.install_module_in_slot(ModuleCatalog.PT_ROUTER_NM_1CE, 1)
+	_expect(installed.get("ok", false), "Router module must be installable while off.")
+	_expect(router.get_interface_names().has("Ethernet1/0"), "Reinstalling 1CE must restore Ethernet1/0.")
+
 	_expect(
 		router.set_interface_ipv4_config("FastEthernet0/0", "83.16.0.1", "255.255.255.0"),
 		"Router LAN address must be accepted."
