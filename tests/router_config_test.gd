@@ -121,14 +121,48 @@ func _test_router_window() -> void:
 	_expect(window.config_panel.router_static_page.visible, "Static page must open from nav.")
 	_expect(window.config_panel.current_section == ConfigPanel.SECTION_ROUTER_STATIC,
 		"Config section must switch to Static.")
+	var static_page: RouterStaticRoutesPage = window.config_panel.router_static_page
+	static_page.network_edit.text = "10.20.0.0"
+	static_page.mask_edit.text = "255.255.0.0"
+	static_page.next_hop_edit.text = "83.16.0.254"
+	static_page.add_button.pressed.emit()
+	await _wait_frames(1)
+	_expect(router.static_routes.size() == 1, "Static page must add a route.")
+	_expect(static_page.routes_list.get_child_count() == 1, "Static page must render one route row.")
+	static_page._on_remove_pressed(0)
+	await _wait_frames(1)
+	_expect(router.static_routes.is_empty(), "Static page must remove a route.")
 
 	window.config_panel.router_rip_button.pressed.emit()
 	await _wait_frames(1)
 	_expect(window.config_panel.router_rip_page.visible, "RIP page must open from nav.")
+	var rip_page: RouterRipPage = window.config_panel.router_rip_page
+	rip_page.enabled_check.toggled.emit(true)
+	await _wait_frames(1)
+	_expect(router.rip_enabled, "RIP page must enable RIP.")
+	rip_page.network_edit.text = "83.16.0.0"
+	rip_page.add_button.pressed.emit()
+	await _wait_frames(1)
+	_expect(router.rip_networks.has("83.16.0.0"), "RIP page must add a network.")
 
 	window.config_panel.router_algorithm_button.pressed.emit()
 	await _wait_frames(1)
 	_expect(window.config_panel.router_algorithm_page.visible, "Algorithm page must open from nav.")
+	var algorithm_page: RouterAlgorithmSettingsPage = window.config_panel.router_algorithm_page
+	algorithm_page.update_edit.text = "40"
+	algorithm_page.invalid_edit.text = "200"
+	algorithm_page.holddown_edit.text = "200"
+	algorithm_page.flush_edit.text = "260"
+	algorithm_page.apply_button.pressed.emit()
+	await _wait_frames(1)
+	_expect(router.rip_timers["update"] == 40, "Algorithm page must apply RIP timers.")
+
+	window.config_panel._show_router_section(ConfigPanel.SECTION_ROUTER_ALGORITHM)
+	window.config_panel._show_settings()
+	await _wait_frames(1)
+	_expect(window.config_panel.router_global_page.visible, "Global page must reopen from settings.")
+	_expect(router.get_console_text().contains("ip address 83.16.0.1"),
+		"Router console must contain the equivalent ip address command.")
 
 	window.show_config_interface("FastEthernet0/0")
 	await _wait_frames(2)
