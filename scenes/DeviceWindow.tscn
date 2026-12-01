@@ -21,6 +21,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/AccessPointPhysicalOverlay.tscn" id="19_ap"]
 [ext_resource type="PackedScene" path="res://scenes/ServerPhysicalOverlay.tscn" id="20_server"]
+[ext_resource type="PackedScene" path="res://scenes/RouterPhysicalOverlay.tscn" id="21_router"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y1kbd"]
 bg_color = Color(0.9411765, 0.9411765, 0.9411765, 1)
@@ -348,6 +349,10 @@ visible = false
 layout_mode = 1
 
 [node name="ServerPhysicalOverlay" parent="WindowRoot/MainPanel/ContentPanel/PagePhysical/ContentRow/RightColumn/ViewerPanel/DeviceView/DeviceImage" instance=ExtResource("20_server")]
+visible = false
+layout_mode = 1
+
+[node name="RouterPhysicalOverlay" parent="WindowRoot/MainPanel/ContentPanel/PagePhysical/ContentRow/RightColumn/ViewerPanel/DeviceView/DeviceImage" instance=ExtResource("21_router")]
 visible = false
 layout_mode = 1
 
