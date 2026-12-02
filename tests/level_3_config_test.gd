@@ -186,6 +186,72 @@ func _test_level_3() -> void:
 	server1.set_email_user("user2", "user2")
 	_expect(level.evaluate_objective(objectives["email_config"]), "Email objective must complete.")
 
+	# Межсетевая маршрутизация: транзитные адреса и RIP.
+	router0.set_interface_ipv4_config("GigabitEthernet2/0", "10.0.0.1", "255.255.255.0")
+	router1.set_interface_ipv4_config("GigabitEthernet2/0", "10.0.0.2", "255.255.255.0")
+	router2.set_interface_ipv4_config("GigabitEthernet2/0", "10.0.0.3", "255.255.255.0")
+	_expect(
+		level.evaluate_objective(objectives["ip_router0_transit"]),
+		"Router0 transit address objective must complete."
+	)
+	_expect(
+		level.evaluate_objective(objectives["ip_router1_transit"]),
+		"Router1 transit address objective must complete."
+	)
+	_expect(
+		level.evaluate_objective(objectives["ip_router2_transit"]),
+		"Router2 transit address objective must complete."
+	)
+
+	for router in [router0, router1, router2]:
+		router.set_rip_enabled(true)
+	router0.add_rip_network("83.16.0.0")
+	router0.add_rip_network("10.0.0.0")
+	router1.add_rip_network("195.16.13.0")
+	router1.add_rip_network("10.0.0.0")
+	router2.add_rip_network("12.163.1.0")
+	router2.add_rip_network("10.0.0.0")
+	_expect(level.evaluate_objective(objectives["rip_router0"]), "Router0 RIP objective must complete.")
+	_expect(level.evaluate_objective(objectives["rip_router1"]), "Router1 RIP objective must complete.")
+	_expect(level.evaluate_objective(objectives["rip_router2"]), "Router2 RIP objective must complete.")
+
+	# Почтовые профили и проверка цели email_exchange.
+	var laptop0 = level.devices_by_id["laptop0"]
+	_expect(
+		pc0.set_email_client_profile(
+			"PC0",
+			"user1@mail.server.ru",
+			"mail.server.ru",
+			"mail.server.ru",
+			"user1",
+			"user1"
+		),
+		"PC0 email profile must be accepted."
+	)
+	_expect(
+		laptop0.set_email_client_profile(
+			"Laptop0",
+			"user2@mail.server.ru",
+			"mail.server.ru",
+			"mail.server.ru",
+			"user2",
+			"user2"
+		),
+		"Laptop0 email profile must be accepted."
+	)
+	_expect(
+		level.evaluate_objective(objectives["email_profile_pc0"]),
+		"PC0 email profile objective must complete."
+	)
+	_expect(
+		level.evaluate_objective(objectives["email_profile_laptop0"]),
+		"Laptop0 email profile objective must complete."
+	)
+	_expect(
+		not level.evaluate_objective(objectives["email_exchange"]),
+		"Email exchange objective must start incomplete."
+	)
+
 	var ap_wireless: WirelessSettings = ap0.get_interface("Port 1").wireless
 	ap_wireless.ssid = "OfficeA"
 	ap_wireless.authentication_mode = WirelessSettings.AUTH_WPA2_PSK
@@ -242,6 +308,103 @@ func _test_level_3() -> void:
 	_expect(level.evaluate_objective(objectives["cable_r0_r1"]), "Router0-Router1 fiber must complete.")
 	_expect(level.evaluate_objective(objectives["cable_r1_r2"]), "Router1-Router2 fiber must complete.")
 	_expect(level.evaluate_objective(objectives["cable_r0_r2"]), "Router0-Router2 fiber must complete.")
+
+	# Полная межсетевая доставка: три маршрутизатора, DNS в сети C,
+	# почтовый сервер в сети B, отправитель в сети A.
+	var switch1 = level.devices_by_id["sw1"]
+	var switch2 = level.devices_by_id["sw2"]
+	for slot_index in range(4):
+		switch1.install_module_in_slot("PT-SWITCH-NM-1CFE", slot_index)
+		switch2.install_module_in_slot("PT-SWITCH-NM-1CFE", slot_index)
+	for server_device in [server1, server2]:
+		server_device.install_module_in_slot("PT-HOST-NM-1CFE", 0)
+	var laptop_module: Dictionary = laptop0.install_module("PT-HOST-NM-1CE")
+	_expect(bool(laptop_module.get("ok", false)), "Laptop0 module install must succeed.")
+
+	for network_device in [
+		laptop0,
+		server1,
+		server2,
+		switch1,
+		switch2,
+		router0,
+		router1,
+		router2,
+	]:
+		network_device.set_power(true)
+		if network_device.device_type in ["Router", "Switch"]:
+			network_device.is_booting = false
+
+	_connect(level, laptop0, switch1)
+	_connect(level, server1, switch1)
+	_connect(level, router1, switch1)
+	_connect(level, server2, switch2)
+	_connect(level, router2, switch2)
+	await get_tree().process_frame
+
+	router1.set_interface_ipv4_config("FastEthernet0/0", "195.16.13.1", "255.255.255.0")
+	router2.set_interface_ipv4_config("FastEthernet0/0", "12.163.1.1", "255.255.255.0")
+
+	var laptop_interface: DeviceInterface = laptop0.get_primary_interface()
+	var server1_interface: DeviceInterface = server1.get_primary_interface()
+	var server2_interface: DeviceInterface = server2.get_primary_interface()
+	_expect(laptop_interface != null, "Laptop0 must have an Ethernet interface.")
+	_expect(server1_interface != null, "Server1 must have an Ethernet interface.")
+	_expect(server2_interface != null, "Server2 must have an Ethernet interface.")
+	if laptop_interface != null:
+		laptop0.set_interface_ipv4_config(
+			laptop_interface.interface_name, "195.16.13.10", "255.255.255.0"
+		)
+		laptop0.set_ipv4_gateway_dns("195.16.13.1", "12.163.1.2")
+	if server1_interface != null:
+		server1.set_interface_ipv4_config(
+			server1_interface.interface_name, "195.16.13.2", "255.255.255.0"
+		)
+		server1.set_ipv4_gateway_dns("195.16.13.1", "12.163.1.2")
+	if server2_interface != null:
+		server2.set_interface_ipv4_config(
+			server2_interface.interface_name, "12.163.1.2", "255.255.255.0"
+		)
+		server2.set_ipv4_gateway_dns("12.163.1.1", "12.163.1.2")
+	server2.set_dns_service(true)
+	server2.add_dns_record("mail.server.ru", "195.16.13.2")
+
+	var cross_network_ping := NetworkSimulator.calculate_ping_route(pc0, "195.16.13.2")
+	_expect(
+		bool(cross_network_ping.get("success", false)),
+		"PC0 must ping Server1 through three routers: "
+			+ str(cross_network_ping.get("error_msg", ""))
+	)
+	level._on_ping_checked(pc0, "195.16.13.2", true)
+	_expect(
+		level.evaluate_objective(objectives["ping_pc0_server1"]),
+		"Cross-network ping objective must complete."
+	)
+
+	var sent := EmailStore.send_from_device(
+		pc0,
+		"user1@mail.server.ru",
+		"user2@mail.server.ru",
+		"Привет из сети A",
+		"Проверка почты между сетями"
+	)
+	_expect(
+		bool(sent.get("ok", false)),
+		"SMTP send across three networks must succeed: " + str(sent.get("reason", ""))
+	)
+	var received := EmailStore.receive_from_device(laptop0)
+	_expect(
+		bool(received.get("ok", false)),
+		"POP3 receive across three networks must succeed: " + str(received.get("reason", ""))
+	)
+	_expect(
+		int(received.get("count", 0)) == 1,
+		"POP3 must fetch one message on Laptop0."
+	)
+	_expect(
+		level.evaluate_objective(objectives["email_exchange"]),
+		"Email exchange objective must complete after real SMTP/POP3 delivery."
+	)
 
 	level.queue_free()
 	await get_tree().process_frame

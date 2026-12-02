@@ -23,6 +23,12 @@ const APPS := [
 		"scene_path": "res://scenes/apps/EmailWindow.tscn",
 	},
 	{
+		"id": "configure_mail",
+		"title": "Configure Mail",
+		"icon_path": "res://assets/Workstation/EmailClient.png",
+		"scene_path": "res://scenes/apps/ConfigureMailWindow.tscn",
+	},
+	{
 		"id": "web_browser",
 		"title": "Web Browser",
 		"icon_path": "res://assets/Workstation/browser.png",

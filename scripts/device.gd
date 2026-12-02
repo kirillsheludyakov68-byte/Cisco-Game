@@ -138,6 +138,16 @@ var email_domain: String = "local"
 var email_users: Dictionary = {}
 var email_messages: Array[Dictionary] = []
 
+# EMAIL-клиент: отдельный профиль для каждого устройства. Поля пустые,
+# пока игрок не настроит почту в приложении Configure Mail.
+var email_profile_name: String = ""
+var email_address: String = ""
+var email_incoming_server: String = ""
+var email_outgoing_server: String = ""
+var email_login: String = ""
+var email_password: String = ""
+var email_local_messages: Array[Dictionary] = []
+
 # Резервные значения для данных старого уровня, пока у устройства нет
 # подходящего интерфейса (например, ПК без установленного модуля).
 var _pending_ipv4: String = ""
@@ -1266,6 +1276,96 @@ func reset_server_services() -> void:
 	dns_cache.clear()
 	clear_dhcp_config()
 	configuration_changed.emit()
+
+
+# --- Почтовый клиент устройства ---
+
+func is_email_profile_configured() -> bool:
+	return (
+		not email_address.is_empty()
+		and not email_incoming_server.is_empty()
+		and not email_outgoing_server.is_empty()
+		and not email_login.is_empty()
+		and not email_password.is_empty()
+	)
+
+
+func set_email_client_profile(
+	profile_name: String,
+	address: String,
+	incoming_server: String,
+	outgoing_server: String,
+	login: String,
+	password: String
+) -> bool:
+	if device_type not in ["PC", "Laptop", "Tablet", "Server"]:
+		return false
+	var name_value := profile_name.strip_edges()
+	var address_value := address.strip_edges()
+	var incoming_value := incoming_server.strip_edges()
+	var outgoing_value := outgoing_server.strip_edges()
+	var login_value := login.strip_edges()
+	var password_value := password.strip_edges()
+	if not _is_valid_email_address(address_value):
+		return false
+	if incoming_value.is_empty() or incoming_value.contains(" "):
+		return false
+	if outgoing_value.is_empty() or outgoing_value.contains(" "):
+		return false
+	if login_value.is_empty() or login_value.contains(" "):
+		return false
+	if login_value.to_lower() != address_value.get_slice("@", 0).to_lower():
+		return false
+	if password_value.is_empty() or password_value.contains(" "):
+		return false
+
+	var address_changed := email_address != address_value
+	email_profile_name = name_value
+	email_address = address_value
+	email_incoming_server = incoming_value
+	email_outgoing_server = outgoing_value
+	email_login = login_value
+	email_password = password_value
+	if address_changed:
+		email_local_messages.clear()
+	configuration_changed.emit()
+	return true
+
+
+func clear_email_client_profile(clear_messages: bool = true) -> void:
+	email_profile_name = ""
+	email_address = ""
+	email_incoming_server = ""
+	email_outgoing_server = ""
+	email_login = ""
+	email_password = ""
+	if clear_messages:
+		email_local_messages.clear()
+	configuration_changed.emit()
+
+
+func get_email_client_profile() -> Dictionary:
+	return {
+		"name": email_profile_name,
+		"address": email_address,
+		"incoming_server": email_incoming_server,
+		"outgoing_server": email_outgoing_server,
+		"login": email_login,
+		"password": email_password,
+	}
+
+
+func _is_valid_email_address(value: String) -> bool:
+	var text := value.strip_edges()
+	if text.is_empty() or text.contains(" ") or text.contains("\n") \
+			or text.contains("\t") or text.count("@") != 1:
+		return false
+	var parts := text.split("@", true, 1)
+	if parts.size() != 2:
+		return false
+	if parts[0].is_empty() or parts[1].is_empty():
+		return false
+	return true
 
 
 # --- Статические маршруты, RIP и конфигурация маршрутизатора ---

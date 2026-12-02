@@ -172,7 +172,7 @@ func _print_help() -> void:
 	_append_line("  ping <IPv4|имя>      — проверка доступности по топологии")
 	_append_line("  cls | clear          — очистить экран")
 	_append_line("")
-	_append_line("Ping не эмулирует ICMP, ARP и маршрутизацию.")
+	_append_line("Ping не эмулирует ICMP/ARP, но проверяет шлюзы и маршруты.")
 
 
 func _print_ipconfig() -> void:

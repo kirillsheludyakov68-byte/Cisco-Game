@@ -3,9 +3,48 @@
 [ext_resource type="Script" path="res://scripts/apps/email_window.gd" id="1_email"]
 
 [node name="EmailWindow" type="VBoxContainer"]
-custom_minimum_size = Vector2(620, 460)
+custom_minimum_size = Vector2(700, 520)
 theme_override_constants/separation = 5
 script = ExtResource("1_email")
+
+[node name="Toolbar" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ComposeButton" type="Button" parent="Toolbar"]
+custom_minimum_size = Vector2(86, 26)
+layout_mode = 2
+text = "Compose"
+
+[node name="ReplyButton" type="Button" parent="Toolbar"]
+custom_minimum_size = Vector2(68, 26)
+layout_mode = 2
+text = "Reply"
+
+[node name="ForwardButton" type="Button" parent="Toolbar"]
+custom_minimum_size = Vector2(76, 26)
+layout_mode = 2
+text = "Forward"
+
+[node name="ReceiveButton" type="Button" parent="Toolbar"]
+custom_minimum_size = Vector2(76, 26)
+layout_mode = 2
+text = "Receive"
+
+[node name="DeleteButton" type="Button" parent="Toolbar"]
+custom_minimum_size = Vector2(68, 26)
+layout_mode = 2
+text = "Delete"
+
+[node name="ConfigureButton" type="Button" parent="Toolbar"]
+custom_minimum_size = Vector2(116, 26)
+layout_mode = 2
+text = "Configure Mail"
+
+[node name="ProfileLabel" type="Label" parent="."]
+layout_mode = 2
+text = "Профиль не настроен."
+autowrap_mode = 2
 
 [node name="ComposeGrid" type="GridContainer" parent="."]
 layout_mode = 2
@@ -24,6 +63,7 @@ vertical_alignment = 1
 layout_mode = 2
 size_flags_horizontal = 3
 editable = false
+placeholder_text = "Профиль не настроен"
 
 [node name="ToLabel" type="Label" parent="ComposeGrid"]
 layout_mode = 2
@@ -33,7 +73,7 @@ vertical_alignment = 1
 [node name="ToEdit" type="LineEdit" parent="ComposeGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-placeholder_text = "pc2@local"
+placeholder_text = "user2@mail.server.ru"
 
 [node name="SubjectLabel" type="Label" parent="ComposeGrid"]
 layout_mode = 2

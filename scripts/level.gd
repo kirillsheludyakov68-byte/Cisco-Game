@@ -29,6 +29,7 @@ var _score_config: Dictionary = {}
 func _ready() -> void:
 	_level_started_msec = Time.get_ticks_msec()
 	NetworkSimulator.clear()
+	EmailStore.reset()
 	_load_level(level_path)
 
 
@@ -575,6 +576,71 @@ func evaluate_objective(objective: Dictionary) -> bool:
 						return false
 			return true
 
+		"rip_config":
+			var rip_device := _device(str(objective.get("device", "")))
+			if rip_device == null or not rip_device.rip_enabled:
+				return false
+			var required_networks = objective.get("networks", [])
+			if required_networks is Array:
+				for network in required_networks:
+					if not rip_device.rip_networks.has(str(network)):
+						return false
+			return true
+
+		"email_profile":
+			var profile_device := _device(str(objective.get("device", "")))
+			if profile_device == null:
+				return false
+			var required_address := str(objective.get("address", "")).strip_edges().to_lower()
+			if profile_device.email_address.to_lower() != required_address:
+				return false
+			if objective.has("name") \
+					and profile_device.email_profile_name != str(objective.get("name", "")):
+				return false
+			if objective.has("incoming") \
+					and profile_device.email_incoming_server.to_lower() \
+					!= str(objective.get("incoming", "")).strip_edges().to_lower():
+				return false
+			if objective.has("outgoing") \
+					and profile_device.email_outgoing_server.to_lower() \
+					!= str(objective.get("outgoing", "")).strip_edges().to_lower():
+				return false
+			if objective.has("login") \
+					and profile_device.email_login.to_lower() \
+					!= str(objective.get("login", "")).strip_edges().to_lower():
+				return false
+			if objective.has("password") \
+					and profile_device.email_password != str(objective.get("password", "")):
+				return false
+			return true
+
+		"email_exchange":
+			var mail_source := _device(str(objective.get("from_device", "")))
+			var mail_target := _device(str(objective.get("to_device", "")))
+			if mail_source == null or mail_target == null:
+				return false
+			var from_address := mail_source.email_address.strip_edges()
+			var to_address := mail_target.email_address.strip_edges()
+			if from_address.is_empty() or to_address.is_empty():
+				return false
+			var required_subject := str(objective.get("subject", ""))
+			var required_body := str(objective.get("body_contains", ""))
+			if not EmailStore.has_delivery(
+				from_address,
+				to_address,
+				required_subject,
+				required_body
+			):
+				return false
+			if bool(objective.get("received", true)):
+				return EmailStore.has_received(
+					mail_target,
+					from_address,
+					to_address,
+					required_subject
+				)
+			return true
+
 		"http_page":
 			var http_device := _device(str(objective.get("device", "")))
 			if http_device == null:
@@ -740,6 +806,12 @@ func _hint_for_objective(objective: Dictionary) -> Dictionary:
 			return _hint_for_service(objective)
 		"email_config":
 			return _hint_for_email_config(objective)
+		"rip_config":
+			return _hint_for_rip_config(objective)
+		"email_profile":
+			return _hint_for_email_profile(objective)
+		"email_exchange":
+			return _hint_for_email_exchange(objective)
 		"http_page":
 			return _hint_for_http_page(objective)
 		"wireless_config":
@@ -1079,6 +1151,90 @@ func _hint_for_email_config(objective: Dictionary) -> Dictionary:
 		"Включите SMTP/POP3, задайте домен %s и учётные записи." % str(objective.get("domain", "")),
 		_window_node_target(window, window.services_page)
 	)
+
+
+func _hint_for_rip_config(objective: Dictionary) -> Dictionary:
+	var dev := _device(str(objective.get("device", "")))
+	if dev == null:
+		return _hint("Маршрутизатор для этого шага не найден.", {})
+	var window = _open_window(dev)
+	if window == null:
+		return _hint(
+			"Кликните по %s, чтобы открыть окно маршрутизатора." % dev.device_name,
+			_world_target(dev)
+		)
+	if not dev.is_powered_on:
+		return _hint(
+			"Включите %s." % dev.device_name,
+			_window_rect_target(window, window.get_power_hint_rect())
+		)
+	if not window.page_config.visible:
+		return _hint(
+			"Перейдите на вкладку Config.",
+			_window_node_target(window, window.tab_config)
+		)
+	var network_texts: Array[String] = []
+	for network in objective.get("networks", []):
+		network_texts.append(str(network))
+	return _hint(
+		"Откройте RIP и добавьте сети: %s." % ", ".join(network_texts),
+		_window_node_target(window, window.config_panel.router_rip_button)
+	)
+
+
+func _hint_for_email_profile(objective: Dictionary) -> Dictionary:
+	var dev := _device(str(objective.get("device", "")))
+	if dev == null:
+		return _hint("Устройство для почтового профиля не найдено.", {})
+	return _hint_for_desktop_app(
+		dev,
+		"configure_mail",
+		"Откройте Configure Mail и задайте адрес %s, серверы %s и учётную запись %s."
+			% [
+				str(objective.get("address", "")),
+				str(objective.get("incoming", "")),
+				str(objective.get("login", "")),
+			]
+	)
+
+
+func _hint_for_email_exchange(objective: Dictionary) -> Dictionary:
+	var dev := _device(str(objective.get("from_device", "")))
+	if dev == null:
+		return _hint("Устройство-отправитель не найдено.", {})
+	return _hint_for_desktop_app(
+		dev,
+		"email",
+		"Откройте Email, укажите получателя %s, тему «%s» и отправьте письмо."
+			% [
+				str(objective.get("target_address", "")),
+				str(objective.get("subject", "")),
+			]
+	)
+
+
+func _hint_for_desktop_app(dev: Device, app_id: String, text: String) -> Dictionary:
+	var window = _open_window(dev)
+	if window == null:
+		return _hint(
+			"Кликните по %s, чтобы открыть окно устройства." % dev.device_name,
+			_world_target(dev)
+		)
+	if not dev.is_powered_on:
+		return _hint(
+			"Включите %s." % dev.device_name,
+			_window_rect_target(window, window.get_power_hint_rect())
+		)
+	if not window.page_desktop.visible:
+		return _hint(
+			"Перейдите на вкладку Desktop.",
+			_window_node_target(window, window.tab_desktop)
+		)
+	if window.desktop_page != null:
+		var tile: Control = window.desktop_page.get_tile_control(app_id)
+		if tile != null:
+			return _hint(text, _window_node_target(window, tile))
+	return _hint(text, _window_node_target(window, window.desktop_page))
 
 
 func _hint_for_http_page(objective: Dictionary) -> Dictionary:

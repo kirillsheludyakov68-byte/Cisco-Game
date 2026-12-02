@@ -101,6 +101,10 @@ func _on_tile_activated(app_id: String) -> void:
 	_open_app(app_id)
 
 
+func open_app(app_id: String) -> void:
+	_open_app(app_id)
+
+
 func _open_app(app_id: String) -> void:
 	if device == null:
 		_show_status("Сначала выберите устройство.", true)
@@ -144,6 +148,11 @@ func _open_app(app_id: String) -> void:
 
 	if content.has_method("setup"):
 		content.setup(device)
+	if content.has_signal("configure_mail_requested"):
+		content.connect(
+			"configure_mail_requested",
+			Callable(self, "open_app").bind("configure_mail")
+		)
 	_windows[app_id] = frame
 	_window_contents[app_id] = content
 	_window_sequence += 1

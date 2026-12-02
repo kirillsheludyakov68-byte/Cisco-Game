@@ -1,7 +1,7 @@
 {
   "id": 3,
   "title": "Уровень 3. Сети A, B и C",
-  "description": "Соберите топологию из трёх локальных сетей: установите модули, проложите кабели, настройте Wi-Fi, базовые службы и маршрутизаторы. На каждом маршрутизаторе уже установлены четыре модуля: FastEthernet0/0, Ethernet1/0, GigabitEthernet2/0 и Serial3/0.",
+  "description": "Соберите топологию из трёх локальных сетей: установите модули, проложите кабели, настройте Wi-Fi, базовые службы и маршрутизаторы. Настройте RIP между сетями A, B и C, проверьте ping через маршрутизаторы и отправьте электронное письмо между устройствами разных сетей. На каждом маршрутизаторе уже установлены четыре модуля: FastEthernet0/0, Ethernet1/0, GigabitEthernet2/0 и Serial3/0.",
   "hints": -1,
   "empty_module_slots": true,
   "reset_server_services": true,
@@ -360,7 +360,7 @@
       "to": "router1",
       "cable": "fiber",
       "interface_kind": "fiber",
-      "text": "Соедините Router0 и Router1 оптоволоконным кабелем через GigabitEthernet2/0 (сеть D)."
+      "text": "Соедините Router0 и Router1 оптоволоконным кабелем через GigabitEthernet2/0 (общая транзитная сеть D)."
     },
     {
       "id": "cable_r1_r2",
@@ -369,7 +369,7 @@
       "to": "router2",
       "cable": "fiber",
       "interface_kind": "fiber",
-      "text": "Соедините Router1 и Router2 оптоволоконным кабелем через GigabitEthernet2/0 (сеть E)."
+      "text": "Соедините Router1 и Router2 оптоволоконным кабелем через GigabitEthernet2/0 (общая транзитная сеть D)."
     },
     {
       "id": "cable_r0_r2",
@@ -378,7 +378,7 @@
       "to": "router2",
       "cable": "fiber",
       "interface_kind": "fiber",
-      "text": "Соедините Router0 и Router2 оптоволоконным кабелем через GigabitEthernet2/0 (сеть F)."
+      "text": "Соедините Router0 и Router2 оптоволоконным кабелем через GigabitEthernet2/0 (общая транзитная сеть D)."
     },
     {
       "id": "ip_router0_lan",
@@ -412,6 +412,54 @@
       "type": "power_all",
       "devices": ["pc0", "server0", "ap0", "tablet0", "sw0", "router0", "pc1", "server1", "ap1", "laptop0", "sw1", "router1", "pc2", "server2", "printer0", "sw2", "router2"],
       "text": "Включите все устройства, включая маршрутизаторы. После загрузки IOS маршрутизаторы будут доступны для настройки."
+    },
+    {
+      "id": "ip_router0_transit",
+      "type": "static_ip",
+      "device": "router0",
+      "interface": "GigabitEthernet2/0",
+      "ip": "10.0.0.1",
+      "mask": "255.255.255.0",
+      "text": "На Router0 задайте адрес 10.0.0.1/24 на GigabitEthernet2/0 (общая транзитная сеть D)."
+    },
+    {
+      "id": "ip_router1_transit",
+      "type": "static_ip",
+      "device": "router1",
+      "interface": "GigabitEthernet2/0",
+      "ip": "10.0.0.2",
+      "mask": "255.255.255.0",
+      "text": "На Router1 задайте адрес 10.0.0.2/24 на GigabitEthernet2/0 (общая транзитная сеть D)."
+    },
+    {
+      "id": "ip_router2_transit",
+      "type": "static_ip",
+      "device": "router2",
+      "interface": "GigabitEthernet2/0",
+      "ip": "10.0.0.3",
+      "mask": "255.255.255.0",
+      "text": "На Router2 задайте адрес 10.0.0.3/24 на GigabitEthernet2/0 (общая транзитная сеть D)."
+    },
+    {
+      "id": "rip_router0",
+      "type": "rip_config",
+      "device": "router0",
+      "networks": ["83.16.0.0", "10.0.0.0"],
+      "text": "На Router0 включите RIP и добавьте сети 83.16.0.0 и 10.0.0.0. Так Router0 узнает сети B и C."
+    },
+    {
+      "id": "rip_router1",
+      "type": "rip_config",
+      "device": "router1",
+      "networks": ["195.16.13.0", "10.0.0.0"],
+      "text": "На Router1 включите RIP и добавьте сети 195.16.13.0 и 10.0.0.0. Так Router1 узнает сети A и C."
+    },
+    {
+      "id": "rip_router2",
+      "type": "rip_config",
+      "device": "router2",
+      "networks": ["12.163.1.0", "10.0.0.0"],
+      "text": "На Router2 включите RIP и добавьте сети 12.163.1.0 и 10.0.0.0. Так Router2 узнает сети A и B."
     },
     {
       "id": "wifi_ap0",
@@ -613,11 +661,42 @@
       "text": "На Server1 включите SMTP и POP3, задайте домен mail.server.ru и пользователей user1/user1, user2/user2."
     },
     {
+      "id": "email_profile_pc0",
+      "type": "email_profile",
+      "device": "pc0",
+      "name": "PC0",
+      "address": "user1@mail.server.ru",
+      "incoming": "mail.server.ru",
+      "outgoing": "mail.server.ru",
+      "login": "user1",
+      "password": "user1",
+      "text": "На PC0 откройте Configure Mail: Name PC0, Email user1@mail.server.ru, Incoming/Outgoing mail.server.ru, User Name user1, Password user1."
+    },
+    {
+      "id": "email_profile_laptop0",
+      "type": "email_profile",
+      "device": "laptop0",
+      "name": "Laptop0",
+      "address": "user2@mail.server.ru",
+      "incoming": "mail.server.ru",
+      "outgoing": "mail.server.ru",
+      "login": "user2",
+      "password": "user2",
+      "text": "На Laptop0 откройте Configure Mail: Name Laptop0, Email user2@mail.server.ru, Incoming/Outgoing mail.server.ru, User Name user2, Password user2."
+    },
+    {
       "id": "ping_pc0_server0",
       "type": "ping",
       "from": "pc0",
       "target": "83.16.0.2",
       "text": "С PC0 выполните ping 83.16.0.2."
+    },
+    {
+      "id": "ping_pc0_server1",
+      "type": "ping",
+      "from": "pc0",
+      "target": "195.16.13.2",
+      "text": "С PC0 выполните ping 195.16.13.2. Пакет должен пройти через Router0 и Router1 — это проверка маршрутизации между сетями A и B."
     },
     {
       "id": "ping_tablet_server0",
@@ -646,6 +725,17 @@
       "from": "pc2",
       "target": "12.163.1.2",
       "text": "С PC2 выполните ping 12.163.1.2."
+    },
+    {
+      "id": "email_exchange",
+      "type": "email_exchange",
+      "from_device": "pc0",
+      "to_device": "laptop0",
+      "target_address": "user2@mail.server.ru",
+      "subject": "Привет из сети A",
+      "body_contains": "Проверка почты между сетями",
+      "received": true,
+      "text": "С PC0 отправьте письмо на user2@mail.server.ru с темой «Привет из сети A» и текстом «Проверка почты между сетями». Затем на Laptop0 нажмите Receive, чтобы забрать письмо по POP3."
     }
   ]
 }
