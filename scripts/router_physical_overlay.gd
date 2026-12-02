@@ -22,7 +22,7 @@ const SLOT_RECTS: Array[Rect2] = [
 ]
 
 # Тумблер питания на правой панели корпуса (ориентир отмечен на фото).
-const POWER_RECT := Rect2(878, 39, 49, 35)
+const POWER_RECT := Rect2(870, 44, 49, 35)
 
 @onready var slots_layer: Control = $SlotsLayer
 @onready var power_area: Control = $PowerArea
