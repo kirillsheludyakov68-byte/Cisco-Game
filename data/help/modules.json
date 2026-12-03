@@ -1,0 +1,202 @@
+[
+  {
+    "id": "modules_catalog",
+    "title": "Каталог модулей",
+    "tags": [
+      "модули",
+      "каталог",
+      "ethernet",
+      "fastethernet",
+      "gigabitethernet",
+      "serial",
+      "wmp300n",
+      "wpc300n"
+    ],
+    "device_types": [],
+    "summary": "Семейства Ethernet, FastEthernet, GigabitEthernet, Serial и беспроводные адаптеры.",
+    "sections": [
+      {
+        "heading": "Host-модули",
+        "body": "Для PC, ноутбука, принтера и сервера используются host-модули: Ethernet, FastEthernet, GigabitEthernet и беспроводные адаптеры.\n\n[b]PT-HOST-NM-1CE[/b] — Ethernet 10 Мбит/с.\n\n[b]PT-HOST-NM-1CFE[/b] — FastEthernet 100 Мбит/с.\n\n[b]PT-HOST-NM-1FGE[/b] — GigabitEthernet 1000 Мбит/с.\n\n[b]WMP300N[/b] — беспроводной адаптер 2,4 ГГц."
+      },
+      {
+        "heading": "Модули ноутбука",
+        "body": "[b]WPC300N[/b] — беспроводной адаптер ноутбука.\n\n[b]PT-LAPTOP-NM-1CFE[/b] — FastEthernet.\n\n[b]PT-LAPTOP-NM-1FGE[/b] — GigabitEthernet.\n\nНоутбук использует собственное семейство модулей, поэтому host-модуль PC может не подойти."
+      },
+      {
+        "heading": "Модули коммутатора, хаба и точки доступа",
+        "body": "Коммутатор: PT-SWITCH-NM-1CE, 1CFE, 1FGE.\n\nХаб: PT-REPEATER-NM-1CE, 1CFE, 1FGE.\n\nТочка доступа: PT-REPEATER-NM-1CE, 1CFE, 1FGE для проводных портов.\n\nТип модуля определяет скорость и тип порта."
+      },
+      {
+        "heading": "Модули маршрутизатора",
+        "body": "[b]PT-ROUTER-NM-1CE[/b] — Ethernet.\n\n[b]PT-ROUTER-NM-1CFE[/b] — FastEthernet.\n\n[b]PT-ROUTER-NM-1FGE[/b] — GigabitEthernet.\n\n[b]PT-ROUTER-NM-1S[/b] — Serial для соединения маршрутизаторов.\n\nВ уровне 3 на каждом маршрутизаторе уже установлены четыре модуля: FastEthernet0/0, Ethernet1/0, GigabitEthernet2/0 и Serial3/0."
+      },
+      {
+        "heading": "Беспроводные адаптеры",
+        "body": "WMP300N используется на PC, принтере и сервере; WPC300N — на ноутбуке. После установки появляется интерфейс Wireless0.\n\nДля подключения нужны SSID и параметры безопасности, совпадающие с точкой доступа."
+      }
+    ],
+    "related": [
+      "modules",
+      "device_physical",
+      "ports_interfaces",
+      "network_wifi"
+    ],
+    "contexts": [
+      "modules.catalog"
+    ]
+  },
+  {
+    "id": "device_physical",
+    "title": "Вкладка Physical",
+    "tags": [
+      "physical",
+      "питание",
+      "слоты",
+      "модули",
+      "изображение",
+      "порты"
+    ],
+    "device_types": [],
+    "summary": "Питание, изображение устройства, слоты и панель модулей.",
+    "sections": [
+      {
+        "heading": "Что находится на вкладке",
+        "body": "Слева или в центре отображается изображение устройства и его слоты. Справа расположена панель модулей, которую можно свернуть.\n\nКнопка питания включает и выключает устройство.",
+        "contexts": [
+          "device.physical"
+        ]
+      },
+      {
+        "heading": "Слоты",
+        "body": "Пустые слоты принимают подходящие модули. Занятые слоты показывают установленный модуль. Перед заменой модуля выключите устройство.\n\nКоличество слотов зависит от устройства: у коммутатора, хаба и маршрутизатора — 10, у сервера — 2, у PC, ноутбука и принтера — свои слоты.",
+        "contexts": [
+          "modules.slots"
+        ]
+      },
+      {
+        "heading": "Панель модулей",
+        "body": "В панели перечислены модули, доступные для этого устройства. Перетащите модуль в слот или выберите его, чтобы увидеть описание.\n\nЕсли модуль несовместим, установка не произойдёт.",
+        "contexts": [
+          "modules.info"
+        ]
+      },
+      {
+        "heading": "Порты",
+        "body": "После установки модуля на изображении появляются порты. Именно к ним подключаются кабели. Название интерфейса в Config соответствует порту.",
+        "contexts": [
+          "device.physical"
+        ]
+      }
+    ],
+    "related": [
+      "modules",
+      "modules_catalog",
+      "ports_interfaces",
+      "power"
+    ],
+    "contexts": [
+      "device.physical"
+    ]
+  },
+  {
+    "id": "ports_interfaces",
+    "title": "Порты и имена интерфейсов",
+    "tags": [
+      "порты",
+      "интерфейсы",
+      "ethernet0",
+      "fastethernet",
+      "gigabitethernet",
+      "serial",
+      "wireless0"
+    ],
+    "device_types": [],
+    "summary": "Ethernet0, FastEthernet0/0, GigabitEthernet2/0, Serial3/0, Wireless0.",
+    "sections": [
+      {
+        "heading": "Клиентские интерфейсы",
+        "body": "У PC, ноутбука, принтера и сервера обычно один сетевой интерфейс: Ethernet0, FastEthernet0 или GigabitEthernet0. У беспроводного адаптера — Wireless0.\n\nЕсли установлено несколько модулей, интерфейсы нумеруются.",
+        "contexts": [
+          "ports.interfaces"
+        ]
+      },
+      {
+        "heading": "Интерфейсы маршрутизатора",
+        "body": "Формат имени зависит от слота и модуля: FastEthernet0/0, Ethernet1/0, GigabitEthernet2/0, Serial3/0. Первое число — номер слота, второе — номер порта.\n\nВ уровне 3 используются именно эти четыре интерфейса.",
+        "contexts": [
+          "ports.interfaces"
+        ]
+      },
+      {
+        "heading": "Коммутатор и хаб",
+        "body": "Порты коммутатора и хаба появляются после установки модулей. Названия могут выглядеть как FastEthernet0/1 и так далее.\n\nДля соединения клиентов обычно используется прямой кабель.",
+        "contexts": [
+          "ports.interfaces"
+        ]
+      },
+      {
+        "heading": "Беспроводной интерфейс",
+        "body": "Wireless0 — беспроводной адаптер. У точки доступа беспроводной интерфейс может называться Port 1. Он не требует кабеля.",
+        "contexts": [
+          "ports.interfaces"
+        ]
+      }
+    ],
+    "related": [
+      "modules_catalog",
+      "device_physical",
+      "cables",
+      "settings_interface_page"
+    ],
+    "contexts": [
+      "ports.interfaces"
+    ]
+  },
+  {
+    "id": "module_troubleshooting",
+    "title": "Если модуль не устанавливается",
+    "tags": [
+      "модуль",
+      "ошибка",
+      "не устанавливается",
+      "слот",
+      "совместимость",
+      "питание"
+    ],
+    "device_types": [],
+    "summary": "Питание, тип слота, совместимость и перезагрузка.",
+    "sections": [
+      {
+        "heading": "Проверьте питание",
+        "body": "Устройство должно быть выключено. Если оно включено, появится сообщение о невозможности добавить или извлечь модуль.\n\nВыключите устройство, установите модуль и включите снова.",
+        "contexts": [
+          "modules.power"
+        ]
+      },
+      {
+        "heading": "Проверьте тип слота",
+        "body": "Не каждый модуль подходит к каждому устройству. Например, модуль маршрутизатора не подойдёт к PC, а host-модуль PC может не подойти к ноутбуку.\n\nПанель модулей показывает только совместимые варианты.",
+        "contexts": [
+          "modules.slots"
+        ]
+      },
+      {
+        "heading": "Проверьте интерфейс",
+        "body": "После установки модуля откройте Config. Если интерфейс не появился, возможно, устройство не перезагрузилось или модуль установлен в другой слот.\n\nИногда требуется выключить и включить устройство.",
+        "contexts": [
+          "modules.troubleshooting"
+        ]
+      }
+    ],
+    "related": [
+      "modules",
+      "modules_catalog",
+      "device_physical",
+      "power"
+    ],
+    "contexts": [
+      "modules.troubleshooting"
+    ]
+  }
+]

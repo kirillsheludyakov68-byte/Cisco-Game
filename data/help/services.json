@@ -1,46 +1,418 @@
 [
   {
-    "id": "services_http",
-    "title": "HTTP и Web Browser",
-    "tags": ["http", "web", "browser", "сервер", "сайт", "служба"],
+    "id": "services_overview",
+    "title": "Службы сервера",
+    "tags": [
+      "services",
+      "сервер",
+      "службы",
+      "http",
+      "dhcp",
+      "dns",
+      "email"
+    ],
     "device_types": [],
-    "summary": "Как разместить страницу на сервере и открыть её через Web Browser.",
+    "summary": "Обзор HTTP, DHCP, DNS и EMAIL на вкладке Services.",
     "sections": [
       {
-        "heading": "Настройка сервера",
-        "body": "Откройте сервер → [b]Services[/b] → [b]HTTP[/b]. Включите службу и добавьте файлы, которые должен отдавать сервер.\n\nУбедитесь, что у сервера настроен IP-адрес, а клиент может до него добраться."
+        "heading": "Как открыть",
+        "body": "Откройте сервер → вкладка [b]Services[/b]. Слева расположен список служб, справа — настройки выбранной службы.\n\nКаждая служба включается отдельно. Выключенная служба не отвечает клиентам, даже если сервер включён.",
+        "contexts": [
+          "server.services"
+        ]
       },
       {
-        "heading": "Открытие страницы",
-        "body": "На клиенте откройте Desktop → [b]Web Browser[/b]. В адресной строке укажите адрес сервера, например http://192.168.1.1/ или http://server/.\n\nЕсли DNS настроен, можно использовать имя сервера."
+        "heading": "HTTP и HTTPS",
+        "body": "HTTP отдаёт веб-страницы и файлы. HTTPS — защищённый вариант. Для работы сайта нужно включить службу и добавить хотя бы один файл, например index.html.",
+        "contexts": [
+          "server.services.http",
+          "server.services.https"
+        ]
       },
       {
-        "heading": "Если страница не открывается",
-        "body": "Проверьте, что HTTP включён, сервер включён, адрес указан верно и между клиентом и сервером есть связь. При необходимости сначала выполните ping."
+        "heading": "DHCP",
+        "body": "DHCP выдаёт клиентам адреса, маску, шлюз и DNS. Пул должен соответствовать подсети, в которой находится сервер.",
+        "contexts": [
+          "server.services.dhcp"
+        ]
+      },
+      {
+        "heading": "DNS",
+        "body": "DNS хранит записи «имя → IP». Без DNS клиенты смогут обращаться по IP, но не по имени.",
+        "contexts": [
+          "server.services.dns"
+        ]
+      },
+      {
+        "heading": "EMAIL",
+        "body": "EMAIL обслуживает почтовые ящики и обмен письмами. Для клиента дополнительно настраивается почтовый профиль с адресами SMTP и POP3.",
+        "contexts": [
+          "server.services.email"
+        ]
       }
     ],
-    "related": ["device_server", "network_ping", "network_dns"]
+    "related": [
+      "settings_server",
+      "services_http",
+      "services_dhcp",
+      "services_dns",
+      "services_email"
+    ],
+    "contexts": [
+      "server.services"
+    ]
+  },
+  {
+    "id": "services_http",
+    "title": "HTTP и HTTPS",
+    "tags": [
+      "http",
+      "https",
+      "web",
+      "browser",
+      "сервер",
+      "сайт",
+      "index.html"
+    ],
+    "device_types": [],
+    "summary": "Включение веб-службы, файлы сайта и проверка через Web Browser.",
+    "sections": [
+      {
+        "heading": "Включение службы",
+        "body": "Откройте сервер → [b]Services → HTTP[/b]. Включите HTTP. При необходимости включите HTTPS.\n\nСервер должен иметь IP-адрес, доступный клиенту. Если клиент в другой подсети, нужен шлюз и маршруты.",
+        "contexts": [
+          "server.services.http"
+        ]
+      },
+      {
+        "heading": "Файлы сайта",
+        "body": "В списке файлов можно создать новый файл, указать имя и содержимое, сохранить или удалить. Для главной страницы обычно используется [b]index.html[/b].\n\nМожно импортировать файл с диска. После изменения файлов сохраните их.",
+        "contexts": [
+          "server.services.http"
+        ]
+      },
+      {
+        "heading": "HTTPS",
+        "body": "HTTPS использует защищённое соединение. Включите HTTPS, если сценарий требует защищённый адрес. В браузере используйте префикс [b]https://[/b].\n\nЕсли HTTPS выключен, защищённый адрес не откроется.",
+        "contexts": [
+          "server.services.https"
+        ]
+      },
+      {
+        "heading": "Проверка",
+        "body": "На клиенте откройте [b]Desktop → Web Browser[/b] и введите адрес сервера: http://192.168.1.1/ или http://server/.\n\nЕсли DNS настроен, можно использовать имя. Если страница не открывается, сначала выполните ping сервера.",
+        "contexts": [
+          "server.services.http"
+        ]
+      }
+    ],
+    "related": [
+      "services_overview",
+      "app_web_browser",
+      "network_dns",
+      "network_troubleshooting"
+    ],
+    "contexts": [
+      "server.services.http",
+      "server.services.https"
+    ]
+  },
+  {
+    "id": "services_dhcp",
+    "title": "DHCP-сервер",
+    "tags": [
+      "dhcp",
+      "пул",
+      "lease",
+      "сервер",
+      "адреса",
+      "gateway",
+      "dns"
+    ],
+    "device_types": [],
+    "summary": "Пул адресов, маска, шлюз, DNS и максимальное число клиентов.",
+    "sections": [
+      {
+        "heading": "Поля настройки",
+        "body": "На странице DHCP обычно доступны: включение службы, начальный IP пула, маска, шлюз, DNS и максимальное число пользователей.\n\nПул должен быть в той же подсети, что и интерфейс сервера, который обслуживает клиентов.",
+        "contexts": [
+          "server.services.dhcp"
+        ]
+      },
+      {
+        "heading": "Как выбрать пул",
+        "body": "Например, для сети 192.168.9.0/24 можно начать пул с 192.168.9.3, указать маску 255.255.255.0, шлюз 192.168.9.1 и DNS 192.168.9.1.\n\nАдреса из пула не должны пересекаться со статическими адресами сервера и принтера.",
+        "contexts": [
+          "server.services.dhcp"
+        ]
+      },
+      {
+        "heading": "Проверка",
+        "body": "На клиенте выберите DHCP и примените настройки. Адрес должен появиться в течение нескольких секунд.\n\nЕсли адрес не появился, проверьте включение службы, доступность сервера и соответствие подсети.",
+        "contexts": [
+          "server.services.dhcp"
+        ]
+      },
+      {
+        "heading": "Ограничения",
+        "body": "DHCP не работает через маршрутизатор без DHCP Relay. В базовых заданиях клиент и DHCP-сервер должны находиться в одной подсети.",
+        "contexts": [
+          "server.services.dhcp"
+        ]
+      }
+    ],
+    "related": [
+      "network_dhcp",
+      "services_overview",
+      "settings_server",
+      "network_troubleshooting"
+    ],
+    "contexts": [
+      "server.services.dhcp"
+    ]
+  },
+  {
+    "id": "services_dns",
+    "title": "DNS-сервер",
+    "tags": [
+      "dns",
+      "запись",
+      "a",
+      "домен",
+      "имя",
+      "сервер",
+      "www",
+      "mail"
+    ],
+    "device_types": [],
+    "summary": "Включение DNS, записи A и проверка имён.",
+    "sections": [
+      {
+        "heading": "Включение службы",
+        "body": "Откройте сервер → [b]Services → DNS[/b] и включите DNS. Без включённой службы записи не будут разрешаться.",
+        "contexts": [
+          "server.services.dns"
+        ]
+      },
+      {
+        "heading": "Добавление записи",
+        "body": "Укажите имя и IP-адрес, затем добавьте запись. Например, www.server.ru → 83.16.0.2 или mail.server.ru → 195.16.13.2.\n\nИмя должно совпадать с тем, которое вводит клиент. Для сайта и почты могут использоваться разные имена.",
+        "contexts": [
+          "server.services.dns"
+        ]
+      },
+      {
+        "heading": "Проверка",
+        "body": "На клиенте укажите DNS-сервер в настройках интерфейса. Затем выполните ping по имени или откройте сайт по имени.\n\nЕсли ping по IP работает, а по имени нет, проблема в DNS.",
+        "contexts": [
+          "server.services.dns"
+        ]
+      }
+    ],
+    "related": [
+      "network_dns",
+      "services_http",
+      "services_email",
+      "app_command_prompt"
+    ],
+    "contexts": [
+      "server.services.dns"
+    ]
   },
   {
     "id": "services_email",
-    "title": "Email",
-    "tags": ["email", "почта", "smtp", "pop3", "сервер", "пользователь"],
+    "title": "Почтовый сервер EMAIL",
+    "tags": [
+      "email",
+      "почта",
+      "smtp",
+      "pop3",
+      "домен",
+      "пользователь",
+      "письмо"
+    ],
     "device_types": [],
-    "summary": "Как настроить почтовые ящики и отправлять письма между пользователями.",
+    "summary": "Пользователи, домен, SMTP/POP3 и обмен письмами.",
     "sections": [
       {
-        "heading": "Пользователи на сервере",
-        "body": "Откройте сервер → [b]Services[/b] → [b]EMAIL[/b]. Включите службу и добавьте пользователей.\n\nДля каждого пользователя задаются имя и пароль. По этим данным клиент сможет войти в почтовый ящик."
+        "heading": "Включение службы",
+        "body": "Откройте сервер → [b]Services → EMAIL[/b] и включите службу. Задайте домен и создайте пользователей.\n\nПочтовый адрес пользователя обычно имеет вид user@domain.",
+        "contexts": [
+          "server.services.email"
+        ]
       },
       {
-        "heading": "Настройка клиента",
-        "body": "На клиенте откройте Desktop → [b]Email[/b]. Укажите адрес почтового сервера и данные пользователя.\n\nОтправка обычно выполняется через SMTP, получение — через POP3. Адрес сервера должен быть доступен клиенту."
+        "heading": "Пользователи",
+        "body": "Для каждого ящика задаются имя и пароль. Эти данные затем используются в Configure Mail на клиенте.\n\nЕсли пользователь не создан или пароль не совпадает, клиент не сможет отправить или получить почту.",
+        "contexts": [
+          "server.services.email"
+        ]
       },
       {
-        "heading": "Если письмо не отправляется",
-        "body": "Проверьте:\n• включена ли служба EMAIL;\n• существует ли пользователь на сервере;\n• верны ли имя и пароль;\n• есть ли связь с сервером."
+        "heading": "SMTP и POP3",
+        "body": "SMTP используется для отправки писем, POP3 — для получения. В настройках клиента указываются адреса сервера и порты.\n\nСервер должен быть доступен по сети, а DNS-имя — разрешаться, если используется имя.",
+        "contexts": [
+          "server.services.email"
+        ]
+      },
+      {
+        "heading": "Проверка",
+        "body": "Откройте Email на клиенте, создайте письмо и отправьте его другому пользователю. Затем нажмите получение почты.\n\nЕсли письмо не доходит, проверьте профиль, пароль, доступность сервера и DNS.",
+        "contexts": [
+          "server.services.email"
+        ]
       }
     ],
-    "related": ["device_server", "network_ping", "services_http"]
+    "related": [
+      "app_email",
+      "app_configure_mail",
+      "network_dns",
+      "services_overview",
+      "services_email_protocols"
+    ],
+    "contexts": [
+      "server.services.email"
+    ]
+  },
+  {
+    "id": "services_email_protocols",
+    "title": "Почтовые протоколы",
+    "tags": [
+      "smtp",
+      "pop3",
+      "порты",
+      "почта",
+      "протокол",
+      "email"
+    ],
+    "device_types": [],
+    "summary": "SMTP, POP3, порты и путь письма между клиентами.",
+    "sections": [
+      {
+        "heading": "SMTP",
+        "body": "SMTP отвечает за отправку письма от клиента на сервер и между серверами. В учебной модели клиент отправляет письмо на SMTP-сервер, а сервер доставляет его получателю.",
+        "contexts": [
+          "server.services.email"
+        ]
+      },
+      {
+        "heading": "POP3",
+        "body": "POP3 используется клиентом для получения писем из ящика. После подключения клиент загружает доступные сообщения.\n\nЕсли POP3 не настроен, отправка может работать, а получение — нет.",
+        "contexts": [
+          "server.services.email"
+        ]
+      },
+      {
+        "heading": "Путь письма",
+        "body": "Отправитель → SMTP-сервер → ящик получателя → POP3-клиент получателя. На каждом шаге нужен доступ к серверу и правильные учётные данные.",
+        "contexts": [
+          "server.services.email"
+        ]
+      }
+    ],
+    "related": [
+      "services_email",
+      "app_email",
+      "app_configure_mail",
+      "network_ports"
+    ],
+    "contexts": [
+      "services.email_protocols"
+    ]
+  },
+  {
+    "id": "services_web_browser",
+    "title": "Веб-сайт и Web Browser",
+    "tags": [
+      "web browser",
+      "сайт",
+      "http",
+      "https",
+      "url",
+      "dns",
+      "браузер"
+    ],
+    "device_types": [],
+    "summary": "Как открыть страницу по IP или имени и что проверить при ошибке.",
+    "sections": [
+      {
+        "heading": "Адрес сайта",
+        "body": "В адресной строке можно указать IP-адрес или DNS-имя. Например: http://192.168.1.1/ или http://www.server.ru/.\n\nЕсли используется HTTPS, укажите https://.",
+        "contexts": [
+          "services.web_browser"
+        ]
+      },
+      {
+        "heading": "Проверка",
+        "body": "Сначала ping сервера по IP. Если ping проходит, проверьте DNS-имя. Если имя не разрешается, проблема в DNS. Если имя разрешается, но страница не открывается, проверьте HTTP.",
+        "contexts": [
+          "services.web_browser"
+        ]
+      },
+      {
+        "heading": "Типичные ошибки",
+        "body": "• HTTP выключен.\n\n• Файл index.html отсутствует.\n\n• Неверный IP или имя.\n\n• Нет маршрута между сетями.\n\n• DNS-сервер недоступен.",
+        "contexts": [
+          "services.web_browser"
+        ]
+      }
+    ],
+    "related": [
+      "app_web_browser",
+      "services_http",
+      "network_dns",
+      "network_troubleshooting"
+    ],
+    "contexts": [
+      "services.web_browser"
+    ]
+  },
+  {
+    "id": "services_troubleshooting",
+    "title": "Если служба не работает",
+    "tags": [
+      "служба",
+      "не работает",
+      "сервер",
+      "проверка",
+      "ошибка",
+      "troubleshooting"
+    ],
+    "device_types": [],
+    "summary": "Проверка сервера, службы, адреса, DNS и клиента.",
+    "sections": [
+      {
+        "heading": "Проверьте сервер",
+        "body": "Сервер должен быть включён, интерфейс — активен, IP-адрес — настроен. Если сервер в другой подсети, проверьте шлюз и маршруты.",
+        "contexts": [
+          "services.troubleshooting"
+        ]
+      },
+      {
+        "heading": "Проверьте службу",
+        "body": "Служба должна быть включена. Для HTTP проверьте файлы, для DHCP — пул, для DNS — записи, для EMAIL — пользователей и домен.",
+        "contexts": [
+          "services.troubleshooting"
+        ]
+      },
+      {
+        "heading": "Проверьте клиента",
+        "body": "Клиент должен иметь связь с сервером. Ping по IP помогает отделить сетевую проблему от проблемы службы. Ping по имени проверяет DNS.",
+        "contexts": [
+          "services.troubleshooting"
+        ]
+      }
+    ],
+    "related": [
+      "network_troubleshooting",
+      "services_overview",
+      "services_http",
+      "services_dhcp",
+      "services_dns",
+      "services_email"
+    ],
+    "contexts": [
+      "services.troubleshooting"
+    ]
   }
 ]
