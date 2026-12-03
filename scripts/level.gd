@@ -302,6 +302,8 @@ func _connect_level_signals() -> void:
 		NetworkSimulator.connection_activated.connect(_on_connection_activated)
 	if not NetworkSimulator.ping_checked.is_connected(_on_ping_checked):
 		NetworkSimulator.ping_checked.connect(_on_ping_checked)
+	if not NetworkSimulator.website_accessed.is_connected(_on_website_accessed):
+		NetworkSimulator.website_accessed.connect(_on_website_accessed)
 
 	for device in devices_by_id.values():
 		if device == null or not is_instance_valid(device):
@@ -345,6 +347,10 @@ func _on_ping_checked(source, target_address, ok) -> void:
 	if source_id.is_empty():
 		return
 	_ping_results[_ping_key(source_id, str(target_address))] = bool(ok)
+	_refresh_objectives()
+
+
+func _on_website_accessed(_source, _target_device, _url) -> void:
 	_refresh_objectives()
 
 
@@ -649,6 +655,42 @@ func evaluate_objective(objective: Dictionary) -> bool:
 			var required_text := str(objective.get("contains", ""))
 			return http_device.get_http_file(page_name).contains(required_text)
 
+		"http_access":
+			var access_source := _device(str(objective.get("from_device", "")))
+			var access_server := _device(str(objective.get("server", objective.get("device", ""))))
+			if access_source == null or access_server == null:
+				return false
+			var access_service := str(objective.get("service", "http")).to_lower()
+			if access_service == "https":
+				if not access_server.https_service_enabled:
+					return false
+			elif not access_server.http_service_enabled:
+				return false
+			var access_page := str(objective.get("file", "index.html"))
+			var access_text := str(objective.get("contains", ""))
+			if not access_server.get_http_file(access_page).contains(access_text):
+				return false
+			if not NetworkSimulator.has_website_access(
+				access_source, access_server, access_page
+			):
+				return false
+			if bool(objective.get("cross_network", false)):
+				var server_address := access_server.get_primary_ipv4_address()
+				if server_address.is_empty():
+					return false
+				var route := NetworkSimulator.calculate_ping_route(
+					access_source, server_address
+				)
+				if not bool(route.get("success", false)):
+					return false
+				var has_router := false
+				for node in route.get("path", []):
+					if node is Device and str(node.device_type) == "Router":
+						has_router = true
+						break
+				return has_router
+			return true
+
 		"wireless_config":
 			var wireless_device := _device(str(objective.get("device", "")))
 			if wireless_device == null:
@@ -814,6 +856,8 @@ func _hint_for_objective(objective: Dictionary) -> Dictionary:
 			return _hint_for_email_exchange(objective)
 		"http_page":
 			return _hint_for_http_page(objective)
+		"http_access":
+			return _hint_for_http_access(objective)
 		"wireless_config":
 			return _hint_for_wireless_config(objective)
 		"dns_record":
@@ -1265,6 +1309,18 @@ func _hint_for_http_page(objective: Dictionary) -> Dictionary:
 			str(objective.get("contains", "")),
 		],
 		_window_node_target(window, window.services_page)
+	)
+
+
+func _hint_for_http_access(objective: Dictionary) -> Dictionary:
+	var dev := _device(str(objective.get("from_device", "")))
+	if dev == null:
+		return _hint("Устройство, с которого нужно открыть сайт, не найдено.", {})
+	var url := str(objective.get("url", "http://www.server.ru/index.html"))
+	return _hint_for_desktop_app(
+		dev,
+		"web_browser",
+		"Откройте Web Browser и введите адрес %s. Сайт должен открыться через маршрутизаторы." % url
 	)
 
 
