@@ -209,13 +209,10 @@ func _test_level_3() -> void:
 	for objective in level.objectives:
 		if objective is Dictionary:
 			objectives[str(objective.get("id", ""))] = objective
-
-	_expect(level.evaluate_objective(objectives["module_pc0"]), "PC0 module objective must be complete immediately.")
-	_expect(level.evaluate_objective(objectives["power_all"]), "Power objective must be complete immediately.")
-	_expect(
-		(objectives["power_all"].get("devices", []) as Array).has("router0"),
-		"Power objective must include the configurable routers."
-	)
+			_expect(
+				str(objective.get("type", "")) not in ["module", "module_count", "power_all"],
+				"Level 3 must not contain a redundant module or power objective."
+			)
 
 	router0.set_interface_ipv4_config(
 		"FastEthernet0/0", "83.16.0.1", "255.255.255.0"
@@ -226,18 +223,14 @@ func _test_level_3() -> void:
 	)
 
 	var pc0 = level.devices_by_id["pc0"]
-	_expect(level.evaluate_objective(objectives["module_pc0"]), "PC0 module objective must be complete.")
-	_expect(level.evaluate_objective(objectives["module_switch0"]), "Switch0 module count must be complete.")
 	_expect(
 		NetworkSimulator._connection_interface_error(
 			router0, switch0, NetworkSimulator.CableType.STRAIGHT
 		).is_empty(),
 		"Router-to-switch straight cable must be allowed with preinstalled modules."
 	)
-	_expect(level.evaluate_objective(objectives["module_server0"]), "Server0 module objective must be complete.")
 
 	var ap0 = level.devices_by_id["ap0"]
-	_expect(level.evaluate_objective(objectives["module_ap0"]), "AP0 module objective must be complete.")
 
 	server0.set_interface_ipv4_config("FastEthernet0", "83.16.0.2", "255.255.255.0")
 	server0.set_ipv4_gateway_dns("83.16.0.1", "12.163.1.2")

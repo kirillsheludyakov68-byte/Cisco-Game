@@ -1,7 +1,7 @@
 {
   "id": 3,
   "title": "Уровень 3. Сети A, B и C",
-  "description": "Соберите топологию из трёх локальных сетей: установите модули, настройте Wi-Fi, базовые службы и маршрутизаторы. Все кабели между проводными устройствами уже проложены; подключить по Wi-Fi нужно только планшет и ноутбук. Настройте RIP между сетями A, B и C, проверьте ping через маршрутизаторы и отправьте электронное письмо между устройствами разных сетей. На каждом маршрутизаторе уже установлены четыре модуля: FastEthernet0/0, Ethernet1/0, GigabitEthernet2/0 и Serial3/0.",
+  "description": "Настройте три локальные сети A, B и C: Wi-Fi, базовые службы и маршрутизаторы. Все устройства включены, необходимые модули уже установлены, а кабели между проводными устройствами проложены; подключить по Wi-Fi нужно только планшет и ноутбук. Настройте RIP между сетями, проверьте ping через маршрутизаторы и отправьте электронное письмо между устройствами разных сетей. На каждом маршрутизаторе установлены четыре модуля: FastEthernet0/0, Ethernet1/0, GigabitEthernet2/0 и Serial3/0.",
   "hints": -1,
   "empty_module_slots": true,
   "reset_server_services": true,
@@ -182,116 +182,6 @@
   ],
   "objectives": [
     {
-      "id": "module_pc0",
-      "type": "module",
-      "device": "pc0",
-      "module": "PT-HOST-NM-1CE",
-      "interface_kind": "ethernet",
-      "text": "Установите Ethernet-модуль PT-HOST-NM-1CE в PC0 (сеть A)."
-    },
-    {
-      "id": "module_server0",
-      "type": "module",
-      "device": "server0",
-      "module": "PT-HOST-NM-1CFE",
-      "slot": 0,
-      "interface_kind": "ethernet",
-      "text": "Установите FastEthernet-модуль PT-HOST-NM-1CFE в верхний слот Server0."
-    },
-    {
-      "id": "module_switch0",
-      "type": "module_count",
-      "device": "sw0",
-      "module": "PT-SWITCH-NM-1CFE",
-      "count": 4,
-      "interface_kind": "ethernet",
-      "text": "Установите 4 модуля PT-SWITCH-NM-1CFE в Switch0."
-    },
-    {
-      "id": "module_ap0",
-      "type": "module",
-      "device": "ap0",
-      "module": "PT-REPEATER-NM-1CFE",
-      "interface_kind": "ethernet",
-      "text": "Установите модуль PT-REPEATER-NM-1CFE в AP0."
-    },
-    {
-      "id": "module_pc1",
-      "type": "module",
-      "device": "pc1",
-      "module": "PT-HOST-NM-1CE",
-      "interface_kind": "ethernet",
-      "text": "Установите Ethernet-модуль PT-HOST-NM-1CE в PC1 (сеть B)."
-    },
-    {
-      "id": "module_server1",
-      "type": "module",
-      "device": "server1",
-      "module": "PT-HOST-NM-1CFE",
-      "slot": 0,
-      "interface_kind": "ethernet",
-      "text": "Установите FastEthernet-модуль PT-HOST-NM-1CFE в верхний слот Server1."
-    },
-    {
-      "id": "module_switch1",
-      "type": "module_count",
-      "device": "sw1",
-      "module": "PT-SWITCH-NM-1CFE",
-      "count": 4,
-      "interface_kind": "ethernet",
-      "text": "Установите 4 модуля PT-SWITCH-NM-1CFE в Switch1."
-    },
-    {
-      "id": "module_ap1",
-      "type": "module",
-      "device": "ap1",
-      "module": "PT-REPEATER-NM-1CFE",
-      "interface_kind": "ethernet",
-      "text": "Установите модуль PT-REPEATER-NM-1CFE в AP1."
-    },
-    {
-      "id": "module_laptop0",
-      "type": "module",
-      "device": "laptop0",
-      "module": "WPC300N",
-      "interface_kind": "wireless",
-      "text": "Установите Wi-Fi-модуль WPC300N в Laptop0."
-    },
-    {
-      "id": "module_pc2",
-      "type": "module",
-      "device": "pc2",
-      "module": "PT-HOST-NM-1CE",
-      "interface_kind": "ethernet",
-      "text": "Установите Ethernet-модуль PT-HOST-NM-1CE в PC2 (сеть C)."
-    },
-    {
-      "id": "module_server2",
-      "type": "module",
-      "device": "server2",
-      "module": "PT-HOST-NM-1CFE",
-      "slot": 0,
-      "interface_kind": "ethernet",
-      "text": "Установите FastEthernet-модуль PT-HOST-NM-1CFE в верхний слот Server2."
-    },
-    {
-      "id": "module_switch2",
-      "type": "module_count",
-      "device": "sw2",
-      "module": "PT-SWITCH-NM-1CFE",
-      "count": 4,
-      "interface_kind": "ethernet",
-      "text": "Установите 4 модуля PT-SWITCH-NM-1CFE в Switch2."
-    },
-    {
-      "id": "module_printer0",
-      "type": "module",
-      "device": "printer0",
-      "module": "PT-HOST-NM-1CFE",
-      "interface_kind": "ethernet",
-      "text": "Установите FastEthernet-модуль PT-HOST-NM-1CFE в Printer0."
-    },
-    {
       "id": "ip_router0_lan",
       "type": "static_ip",
       "device": "router0",
@@ -317,12 +207,6 @@
       "ip": "12.163.1.1",
       "mask": "255.255.255.0",
       "text": "На Router2 задайте адрес 12.163.1.1/24 на интерфейсе FastEthernet0/0."
-    },
-    {
-      "id": "power_all",
-      "type": "power_all",
-      "devices": ["pc0", "server0", "ap0", "tablet0", "sw0", "router0", "pc1", "server1", "ap1", "laptop0", "sw1", "router1", "pc2", "server2", "printer0", "sw2", "router2"],
-      "text": "Включите все устройства, включая маршрутизаторы. После загрузки IOS маршрутизаторы будут доступны для настройки."
     },
     {
       "id": "ip_router0_transit",
