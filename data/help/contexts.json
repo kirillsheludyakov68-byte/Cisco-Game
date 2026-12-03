@@ -1,0 +1,1108 @@
+{
+  "contexts": [
+    {
+      "id": "start_here",
+      "article": "start_here",
+      "section": "",
+      "title": "С чего начать"
+    },
+    {
+      "id": "app.start",
+      "article": "start_here",
+      "section": "Минимальный сценарий Level 1",
+      "title": "Минимальный сценарий Level 1"
+    },
+    {
+      "id": "main_menu",
+      "article": "main_menu",
+      "section": "",
+      "title": "Главное меню"
+    },
+    {
+      "id": "main_menu.new_game",
+      "article": "main_menu",
+      "section": "Новая игра",
+      "title": "Новая игра"
+    },
+    {
+      "id": "main_menu.continue",
+      "article": "main_menu",
+      "section": "Продолжить",
+      "title": "Продолжить"
+    },
+    {
+      "id": "main_menu.profile",
+      "article": "main_menu",
+      "section": "Профиль",
+      "title": "Профиль"
+    },
+    {
+      "id": "main_menu.help",
+      "article": "main_menu",
+      "section": "Пособие",
+      "title": "Пособие"
+    },
+    {
+      "id": "main_menu.exit",
+      "article": "main_menu",
+      "section": "Выход",
+      "title": "Выход"
+    },
+    {
+      "id": "level_select",
+      "article": "level_select",
+      "section": "",
+      "title": "Выбор уровня"
+    },
+    {
+      "id": "level_select.level_tile",
+      "article": "level_select",
+      "section": "Плитки уровней",
+      "title": "Плитки уровней"
+    },
+    {
+      "id": "level_select.profile",
+      "article": "level_select",
+      "section": "Профиль и счёт",
+      "title": "Профиль и счёт"
+    },
+    {
+      "id": "level_select.back",
+      "article": "level_select",
+      "section": "Назад",
+      "title": "Назад"
+    },
+    {
+      "id": "level.workspace",
+      "article": "workspace",
+      "section": "Устройства и кабели",
+      "title": "Рабочее поле"
+    },
+    {
+      "id": "level.task_panel",
+      "article": "task_panel",
+      "section": "",
+      "title": "Карточка задания"
+    },
+    {
+      "id": "level.task_steps",
+      "article": "task_panel",
+      "section": "Список шагов",
+      "title": "Шаги задания"
+    },
+    {
+      "id": "level.reveal_step",
+      "article": "task_panel",
+      "section": "Показать следующий шаг",
+      "title": "Показать следующий шаг"
+    },
+    {
+      "id": "level.hint_button",
+      "article": "hints",
+      "section": "Как работает лампочка",
+      "title": "Лампочка-подсказка"
+    },
+    {
+      "id": "level.score",
+      "article": "progress",
+      "section": "Очки и рекорды",
+      "title": "Очки и рекорды"
+    },
+    {
+      "id": "level.hint",
+      "article": "hints",
+      "section": "",
+      "title": "Подсказки"
+    },
+    {
+      "id": "level.progress",
+      "article": "progress",
+      "section": "",
+      "title": "Профили и сохранение"
+    },
+    {
+      "id": "device.window",
+      "article": "interface",
+      "section": "Основные вкладки",
+      "title": "Окно устройства"
+    },
+    {
+      "id": "device.tabs",
+      "article": "interface",
+      "section": "Основные вкладки",
+      "title": "Вкладки устройства"
+    },
+    {
+      "id": "device.help",
+      "article": "interface",
+      "section": "Кнопка помощи",
+      "title": "Кнопка помощи"
+    },
+    {
+      "id": "device.fullscreen",
+      "article": "interface",
+      "section": "Размер и полноэкранный режим",
+      "title": "Размер окна"
+    },
+    {
+      "id": "device.power",
+      "article": "power",
+      "section": "Кнопка питания",
+      "title": "Питание"
+    },
+    {
+      "id": "device.power_button",
+      "article": "power",
+      "section": "Кнопка питания",
+      "title": "Кнопка питания"
+    },
+    {
+      "id": "modules.power",
+      "article": "power",
+      "section": "Блокировка модулей",
+      "title": "Питание и модули"
+    },
+    {
+      "id": "device.modules",
+      "article": "modules",
+      "section": "Слоты и модули",
+      "title": "Модули"
+    },
+    {
+      "id": "modules.slots",
+      "article": "modules",
+      "section": "Слоты и модули",
+      "title": "Слоты"
+    },
+    {
+      "id": "modules.info",
+      "article": "modules",
+      "section": "Информация о модуле",
+      "title": "Информация о модуле"
+    },
+    {
+      "id": "level.cables",
+      "article": "cables",
+      "section": "Если соединение не создаётся",
+      "title": "Если соединение не создаётся"
+    },
+    {
+      "id": "level.cable_straight",
+      "article": "cables",
+      "section": "Типы кабелей",
+      "title": "Типы кабелей"
+    },
+    {
+      "id": "level.cable_crossover",
+      "article": "cables",
+      "section": "Типы кабелей",
+      "title": "Типы кабелей"
+    },
+    {
+      "id": "level.cable_fiber",
+      "article": "cables",
+      "section": "Типы кабелей",
+      "title": "Типы кабелей"
+    },
+    {
+      "id": "level.cable_wireless",
+      "article": "cables",
+      "section": "Беспроводное соединение",
+      "title": "Беспроводное соединение"
+    },
+    {
+      "id": "shortcuts",
+      "article": "shortcuts",
+      "section": "",
+      "title": "Горячие клавиши и управление"
+    },
+    {
+      "id": "app.command_prompt",
+      "article": "app_command_prompt",
+      "section": "",
+      "title": "Command Prompt"
+    },
+    {
+      "id": "device_pc",
+      "article": "device_pc",
+      "section": "",
+      "title": "Компьютер (PC)"
+    },
+    {
+      "id": "device_laptop",
+      "article": "device_laptop",
+      "section": "",
+      "title": "Ноутбук (Laptop)"
+    },
+    {
+      "id": "device_tablet",
+      "article": "device_tablet",
+      "section": "",
+      "title": "Планшет (Tablet)"
+    },
+    {
+      "id": "device_switch",
+      "article": "device_switch",
+      "section": "",
+      "title": "Коммутатор (Switch)"
+    },
+    {
+      "id": "device_hub",
+      "article": "device_hub",
+      "section": "",
+      "title": "Хаб (Hub)"
+    },
+    {
+      "id": "device_router",
+      "article": "device_router",
+      "section": "",
+      "title": "Маршрутизатор (Router)"
+    },
+    {
+      "id": "device_ap",
+      "article": "device_ap",
+      "section": "",
+      "title": "Точка доступа (Access Point)"
+    },
+    {
+      "id": "device_server",
+      "article": "device_server",
+      "section": "",
+      "title": "Сервер (Server)"
+    },
+    {
+      "id": "device_printer",
+      "article": "device_printer",
+      "section": "",
+      "title": "Принтер (Printer)"
+    },
+    {
+      "id": "device_compare",
+      "article": "device_compare",
+      "section": "",
+      "title": "Сравнение устройств"
+    },
+    {
+      "id": "config.overview",
+      "article": "settings_config_overview",
+      "section": "Структура вкладки",
+      "title": "Навигация Config"
+    },
+    {
+      "id": "config.settings",
+      "article": "settings_config_overview",
+      "section": "Global Settings",
+      "title": "Global Settings"
+    },
+    {
+      "id": "config.interface",
+      "article": "settings_interface_page",
+      "section": "",
+      "title": "Сетевой интерфейс"
+    },
+    {
+      "id": "config.router.static",
+      "article": "settings_router",
+      "section": "Static Routes",
+      "title": "Static Routes"
+    },
+    {
+      "id": "config.router.rip",
+      "article": "settings_router",
+      "section": "RIP",
+      "title": "RIP"
+    },
+    {
+      "id": "config.router.algorithm",
+      "article": "settings_router",
+      "section": "Algorithm Settings",
+      "title": "Algorithm Settings"
+    },
+    {
+      "id": "settings_pc",
+      "article": "settings_pc",
+      "section": "",
+      "title": "Настройки PC"
+    },
+    {
+      "id": "pc.device.physical",
+      "article": "settings_pc",
+      "section": "Physical",
+      "title": "PC → Physical"
+    },
+    {
+      "id": "pc.config.settings",
+      "article": "settings_pc",
+      "section": "Config → Settings",
+      "title": "PC → Config → Settings"
+    },
+    {
+      "id": "pc.config.interface",
+      "article": "settings_pc",
+      "section": "Config → FastEthernet0",
+      "title": "PC → FastEthernet0"
+    },
+    {
+      "id": "pc.device.desktop",
+      "article": "settings_pc",
+      "section": "Desktop",
+      "title": "PC → Desktop"
+    },
+    {
+      "id": "settings_laptop",
+      "article": "settings_laptop",
+      "section": "",
+      "title": "Настройки ноутбука"
+    },
+    {
+      "id": "laptop.device.physical",
+      "article": "settings_laptop",
+      "section": "Physical",
+      "title": "Ноутбук → Physical"
+    },
+    {
+      "id": "laptop.config.wireless",
+      "article": "settings_laptop",
+      "section": "Config → Wireless0",
+      "title": "Ноутбук → Wireless0"
+    },
+    {
+      "id": "laptop.config.interface",
+      "article": "settings_laptop",
+      "section": "Config → FastEthernet0",
+      "title": "Ноутбук → FastEthernet0"
+    },
+    {
+      "id": "laptop.device.desktop",
+      "article": "settings_laptop",
+      "section": "Desktop",
+      "title": "Ноутбук → Desktop"
+    },
+    {
+      "id": "settings_tablet",
+      "article": "settings_tablet",
+      "section": "",
+      "title": "Настройки планшета"
+    },
+    {
+      "id": "tablet.config.wireless",
+      "article": "settings_tablet",
+      "section": "Config → Wireless0",
+      "title": "Планшет → Wireless0"
+    },
+    {
+      "id": "tablet.config.cellular",
+      "article": "settings_tablet",
+      "section": "Config → Cell1",
+      "title": "Планшет → Cell1"
+    },
+    {
+      "id": "tablet.config.settings",
+      "article": "settings_tablet",
+      "section": "Config → Wireless0",
+      "title": "Планшет → Config → Settings"
+    },
+    {
+      "id": "tablet.device.desktop",
+      "article": "settings_tablet",
+      "section": "Desktop",
+      "title": "Планшет → Desktop"
+    },
+    {
+      "id": "settings_switch",
+      "article": "settings_switch",
+      "section": "",
+      "title": "Настройки коммутатора"
+    },
+    {
+      "id": "switch.config.settings",
+      "article": "settings_switch",
+      "section": "Global Settings",
+      "title": "Коммутатор → Global Settings"
+    },
+    {
+      "id": "switch.config.interface",
+      "article": "settings_switch",
+      "section": "Интерфейсы",
+      "title": "Коммутатор → Интерфейсы"
+    },
+    {
+      "id": "switch.device.cli",
+      "article": "settings_switch",
+      "section": "CLI",
+      "title": "Коммутатор → CLI"
+    },
+    {
+      "id": "switch.device.physical",
+      "article": "settings_switch",
+      "section": "Physical",
+      "title": "Коммутатор → Physical"
+    },
+    {
+      "id": "settings_hub",
+      "article": "settings_hub",
+      "section": "",
+      "title": "Настройки хаба"
+    },
+    {
+      "id": "hub.config.settings",
+      "article": "settings_hub",
+      "section": "Global Settings",
+      "title": "Хаб → Global Settings"
+    },
+    {
+      "id": "hub.device.physical",
+      "article": "settings_hub",
+      "section": "Порты",
+      "title": "Хаб → Physical"
+    },
+    {
+      "id": "settings_router",
+      "article": "settings_router",
+      "section": "",
+      "title": "Настройки маршрутизатора"
+    },
+    {
+      "id": "router.config.settings",
+      "article": "settings_router",
+      "section": "Global Settings",
+      "title": "Маршрутизатор → Global Settings"
+    },
+    {
+      "id": "router.config.interface",
+      "article": "settings_router",
+      "section": "Интерфейсы",
+      "title": "Маршрутизатор → Интерфейсы"
+    },
+    {
+      "id": "router.config.router_static",
+      "article": "settings_router",
+      "section": "Static Routes",
+      "title": "Маршрутизатор → Static Routes"
+    },
+    {
+      "id": "router.config.router_rip",
+      "article": "settings_router",
+      "section": "RIP",
+      "title": "Маршрутизатор → RIP"
+    },
+    {
+      "id": "router.config.router_algorithm",
+      "article": "settings_router",
+      "section": "Algorithm Settings",
+      "title": "Маршрутизатор → Algorithm Settings"
+    },
+    {
+      "id": "router.device.cli",
+      "article": "settings_router",
+      "section": "CLI",
+      "title": "Маршрутизатор → CLI"
+    },
+    {
+      "id": "settings_ap",
+      "article": "settings_ap",
+      "section": "",
+      "title": "Настройки точки доступа"
+    },
+    {
+      "id": "ap.config.settings",
+      "article": "settings_ap",
+      "section": "Global Settings",
+      "title": "Точка доступа → Global Settings"
+    },
+    {
+      "id": "ap.config.interface",
+      "article": "settings_ap",
+      "section": "Port 0",
+      "title": "Точка доступа → Port 0"
+    },
+    {
+      "id": "ap.config.wireless",
+      "article": "settings_ap",
+      "section": "Port 1 — беспроводной интерфейс",
+      "title": "Точка доступа → Port 1"
+    },
+    {
+      "id": "ap.device.physical",
+      "article": "settings_ap",
+      "section": "Physical",
+      "title": "Точка доступа → Physical"
+    },
+    {
+      "id": "settings_server",
+      "article": "settings_server",
+      "section": "",
+      "title": "Настройки сервера"
+    },
+    {
+      "id": "server.device.physical",
+      "article": "settings_server",
+      "section": "Physical",
+      "title": "Сервер → Physical"
+    },
+    {
+      "id": "server.config.interface",
+      "article": "settings_server",
+      "section": "Config",
+      "title": "Сервер → Интерфейс"
+    },
+    {
+      "id": "server.device.services",
+      "article": "settings_server",
+      "section": "Services",
+      "title": "Сервер → Services"
+    },
+    {
+      "id": "server.device.desktop",
+      "article": "settings_server",
+      "section": "Desktop",
+      "title": "Сервер → Desktop"
+    },
+    {
+      "id": "settings_printer",
+      "article": "settings_printer",
+      "section": "",
+      "title": "Настройки принтера"
+    },
+    {
+      "id": "printer.device.physical",
+      "article": "settings_printer",
+      "section": "Physical",
+      "title": "Принтер → Physical"
+    },
+    {
+      "id": "printer.config.interface",
+      "article": "settings_printer",
+      "section": "Config",
+      "title": "Принтер → Интерфейс"
+    },
+    {
+      "id": "printer.config.settings",
+      "article": "settings_printer",
+      "section": "Config",
+      "title": "Принтер → Config → Settings"
+    },
+    {
+      "id": "config.interface.port",
+      "article": "settings_interface_page",
+      "section": "Port Status",
+      "title": "Port Status"
+    },
+    {
+      "id": "config.interface.bandwidth",
+      "article": "settings_interface_page",
+      "section": "Bandwidth",
+      "title": "Bandwidth"
+    },
+    {
+      "id": "config.interface.duplex",
+      "article": "settings_interface_page",
+      "section": "Duplex",
+      "title": "Duplex"
+    },
+    {
+      "id": "config.interface.mac",
+      "article": "settings_interface_page",
+      "section": "MAC Address",
+      "title": "MAC Address"
+    },
+    {
+      "id": "config.interface.ipv4",
+      "article": "settings_interface_page",
+      "section": "IPv4 Address и Subnet Mask",
+      "title": "IPv4 и маска"
+    },
+    {
+      "id": "config.interface.ipv6",
+      "article": "settings_interface_page",
+      "section": "IPv6 и Link Local",
+      "title": "IPv6"
+    },
+    {
+      "id": "config.wireless",
+      "article": "settings_wireless_page",
+      "section": "",
+      "title": "Беспроводной интерфейс"
+    },
+    {
+      "id": "config.wireless.ssid",
+      "article": "settings_wireless_page",
+      "section": "SSID",
+      "title": "SSID"
+    },
+    {
+      "id": "config.wireless.auth",
+      "article": "settings_wireless_page",
+      "section": "Authentication",
+      "title": "Аутентификация"
+    },
+    {
+      "id": "config.wireless.encryption",
+      "article": "settings_wireless_page",
+      "section": "Encryption",
+      "title": "Шифрование"
+    },
+    {
+      "id": "config.wireless.psk",
+      "article": "settings_wireless_page",
+      "section": "Passphrase",
+      "title": "Пароль"
+    },
+    {
+      "id": "config.wireless.ipv4",
+      "article": "settings_wireless_page",
+      "section": "IPv4 и DHCP",
+      "title": "IPv4 и DHCP"
+    },
+    {
+      "id": "config.cellular",
+      "article": "settings_cellular_page",
+      "section": "",
+      "title": "Сотовый интерфейс"
+    },
+    {
+      "id": "config.modem",
+      "article": "settings_modem_page",
+      "section": "",
+      "title": "Модемный интерфейс"
+    },
+    {
+      "id": "network.ip",
+      "article": "network_ip",
+      "section": "Где менять",
+      "title": "Где менять"
+    },
+    {
+      "id": "network.mask",
+      "article": "network_ip",
+      "section": "Маска подсети",
+      "title": "Маска подсети"
+    },
+    {
+      "id": "network.dns",
+      "article": "network_dns",
+      "section": "Частые ошибки",
+      "title": "Частые ошибки"
+    },
+    {
+      "id": "network.gateway",
+      "article": "network_gateway",
+      "section": "Частые ошибки",
+      "title": "Частые ошибки"
+    },
+    {
+      "id": "network.dhcp",
+      "article": "network_dhcp",
+      "section": "Ограничения",
+      "title": "Ограничения"
+    },
+    {
+      "id": "network.wifi",
+      "article": "network_wifi",
+      "section": "Ограничения",
+      "title": "Ограничения"
+    },
+    {
+      "id": "network.switching",
+      "article": "network_switching",
+      "section": "",
+      "title": "Коммутация"
+    },
+    {
+      "id": "network.routing",
+      "article": "network_routing",
+      "section": "Обратный маршрут",
+      "title": "Обратный маршрут"
+    },
+    {
+      "id": "network.static_routes",
+      "article": "network_static",
+      "section": "Ограничения",
+      "title": "Ограничения"
+    },
+    {
+      "id": "network.rip",
+      "article": "network_rip",
+      "section": "Algorithm Settings",
+      "title": "Algorithm Settings"
+    },
+    {
+      "id": "network.arp",
+      "article": "network_arp",
+      "section": "Типичные проблемы",
+      "title": "Типичные проблемы"
+    },
+    {
+      "id": "network.icmp",
+      "article": "network_icmp",
+      "section": "Как работает ping",
+      "title": "Как работает ping"
+    },
+    {
+      "id": "network.ping",
+      "article": "network_icmp",
+      "section": "Если ping не проходит",
+      "title": "Если ping не проходит"
+    },
+    {
+      "id": "network.ports",
+      "article": "network_ports",
+      "section": "Зачем знать порты",
+      "title": "Зачем знать порты"
+    },
+    {
+      "id": "network.ipv6",
+      "article": "network_ipv6",
+      "section": "",
+      "title": "IPv6"
+    },
+    {
+      "id": "network.troubleshooting",
+      "article": "network_troubleshooting",
+      "section": "",
+      "title": "Диагностика сети"
+    },
+    {
+      "id": "server.services",
+      "article": "services_overview",
+      "section": "Как открыть",
+      "title": "Как открыть"
+    },
+    {
+      "id": "server.services.http",
+      "article": "services_http",
+      "section": "",
+      "title": "HTTP и HTTPS"
+    },
+    {
+      "id": "server.services.https",
+      "article": "services_http",
+      "section": "HTTPS",
+      "title": "HTTPS"
+    },
+    {
+      "id": "server.services.dhcp",
+      "article": "services_dhcp",
+      "section": "",
+      "title": "DHCP-сервер"
+    },
+    {
+      "id": "server.services.dns",
+      "article": "services_dns",
+      "section": "",
+      "title": "DNS-сервер"
+    },
+    {
+      "id": "server.services.email",
+      "article": "services_email",
+      "section": "",
+      "title": "Почтовый сервер EMAIL"
+    },
+    {
+      "id": "services.email_protocols",
+      "article": "services_email_protocols",
+      "section": "",
+      "title": "Почтовые протоколы"
+    },
+    {
+      "id": "services.web_browser",
+      "article": "services_web_browser",
+      "section": "",
+      "title": "Веб-сайт и браузер"
+    },
+    {
+      "id": "services.troubleshooting",
+      "article": "services_troubleshooting",
+      "section": "",
+      "title": "Если служба не работает"
+    },
+    {
+      "id": "app.desktop",
+      "article": "app_desktop",
+      "section": "",
+      "title": "Рабочий стол"
+    },
+    {
+      "id": "app.window",
+      "article": "app_window",
+      "section": "",
+      "title": "Окна приложений"
+    },
+    {
+      "id": "app.ip_configuration",
+      "article": "app_ip_configuration",
+      "section": "",
+      "title": "IP Configuration"
+    },
+    {
+      "id": "app.email",
+      "article": "app_email",
+      "section": "",
+      "title": "Email"
+    },
+    {
+      "id": "app.configure_mail",
+      "article": "app_configure_mail",
+      "section": "",
+      "title": "Configure Mail"
+    },
+    {
+      "id": "app.web_browser",
+      "article": "app_web_browser",
+      "section": "",
+      "title": "Web Browser"
+    },
+    {
+      "id": "level.1",
+      "article": "level_1",
+      "section": "",
+      "title": "Уровень 1"
+    },
+    {
+      "id": "level.2",
+      "article": "level_2",
+      "section": "",
+      "title": "Уровень 2"
+    },
+    {
+      "id": "level.3",
+      "article": "level_3",
+      "section": "",
+      "title": "Уровень 3"
+    },
+    {
+      "id": "level.3.addressing",
+      "article": "level_3",
+      "section": "Адресация сетей",
+      "title": "Адресация сетей"
+    },
+    {
+      "id": "level.3.routing",
+      "article": "level_3",
+      "section": "Маршрутизация RIP",
+      "title": "Маршрутизация RIP"
+    },
+    {
+      "id": "level.3.services",
+      "article": "level_3",
+      "section": "DNS, HTTP и EMAIL",
+      "title": "Службы и проверка"
+    },
+    {
+      "id": "level.scoring",
+      "article": "level_scoring",
+      "section": "",
+      "title": "Очки и завершение уровня"
+    },
+    {
+      "id": "modules.catalog",
+      "article": "modules_catalog",
+      "section": "",
+      "title": "Каталог модулей"
+    },
+    {
+      "id": "device.physical",
+      "article": "device_physical",
+      "section": "Что находится на вкладке",
+      "title": "Вкладка Physical"
+    },
+    {
+      "id": "ports.interfaces",
+      "article": "ports_interfaces",
+      "section": "",
+      "title": "Порты и интерфейсы"
+    },
+    {
+      "id": "modules.troubleshooting",
+      "article": "module_troubleshooting",
+      "section": "",
+      "title": "Если модуль не устанавливается"
+    },
+    {
+      "id": "device.config",
+      "article": "settings_config_overview",
+      "section": "Структура вкладки",
+      "title": "Вкладка Config"
+    },
+    {
+      "id": "device.desktop",
+      "article": "app_desktop",
+      "section": "Плитки приложений",
+      "title": "Вкладка Desktop"
+    },
+    {
+      "id": "device.cli",
+      "article": "settings_router",
+      "section": "CLI",
+      "title": "Вкладка CLI"
+    },
+    {
+      "id": "device.services",
+      "article": "services_overview",
+      "section": "Как открыть",
+      "title": "Вкладка Services"
+    },
+    {
+      "id": "config.interface.dhcp",
+      "article": "settings_interface_page",
+      "section": "DHCP",
+      "title": "DHCP"
+    },
+    {
+      "id": "config.interface.gateway",
+      "article": "settings_interface_page",
+      "section": "Default Gateway и DNS",
+      "title": "Шлюз"
+    },
+    {
+      "id": "config.interface.dns",
+      "article": "settings_interface_page",
+      "section": "Default Gateway и DNS",
+      "title": "DNS"
+    },
+    {
+      "id": "pc.device.config",
+      "article": "settings_pc",
+      "section": "Config → Settings",
+      "title": "PC → Config"
+    },
+    {
+      "id": "pc.config.wireless",
+      "article": "settings_wireless_page",
+      "section": "",
+      "title": "PC → Wireless0"
+    },
+    {
+      "id": "pc.config.wireless.ssid",
+      "article": "settings_wireless_page",
+      "section": "SSID",
+      "title": "PC → SSID"
+    },
+    {
+      "id": "pc.config.wireless.auth",
+      "article": "settings_wireless_page",
+      "section": "Authentication",
+      "title": "PC → Аутентификация"
+    },
+    {
+      "id": "pc.config.wireless.encryption",
+      "article": "settings_wireless_page",
+      "section": "Encryption",
+      "title": "PC → Шифрование"
+    },
+    {
+      "id": "pc.config.wireless.psk",
+      "article": "settings_wireless_page",
+      "section": "Passphrase",
+      "title": "PC → Пароль"
+    },
+    {
+      "id": "laptop.device.config",
+      "article": "settings_laptop",
+      "section": "Config → Wireless0",
+      "title": "Ноутбук → Config"
+    },
+    {
+      "id": "laptop.config.settings",
+      "article": "settings_laptop",
+      "section": "Config → Wireless0",
+      "title": "Ноутбук → Config → Settings"
+    },
+    {
+      "id": "laptop.config.wireless.ssid",
+      "article": "settings_wireless_page",
+      "section": "SSID",
+      "title": "Ноутбук → SSID"
+    },
+    {
+      "id": "laptop.config.wireless.auth",
+      "article": "settings_wireless_page",
+      "section": "Authentication",
+      "title": "Ноутбук → Аутентификация"
+    },
+    {
+      "id": "laptop.config.wireless.encryption",
+      "article": "settings_wireless_page",
+      "section": "Encryption",
+      "title": "Ноутбук → Шифрование"
+    },
+    {
+      "id": "laptop.config.wireless.psk",
+      "article": "settings_wireless_page",
+      "section": "Passphrase",
+      "title": "Ноутбук → Пароль"
+    },
+    {
+      "id": "tablet.device.config",
+      "article": "settings_tablet",
+      "section": "Config → Wireless0",
+      "title": "Планшет → Config"
+    },
+    {
+      "id": "tablet.config.interface",
+      "article": "settings_tablet",
+      "section": "Config → Wireless0",
+      "title": "Планшет → Wireless0"
+    },
+    {
+      "id": "tablet.config.bluetooth",
+      "article": "settings_tablet",
+      "section": "Bluetooth",
+      "title": "Планшет → Bluetooth"
+    },
+    {
+      "id": "switch.device.config",
+      "article": "settings_switch",
+      "section": "Global Settings",
+      "title": "Коммутатор → Config"
+    },
+    {
+      "id": "hub.device.config",
+      "article": "settings_hub",
+      "section": "Global Settings",
+      "title": "Хаб → Config"
+    },
+    {
+      "id": "hub.config.interface",
+      "article": "settings_hub",
+      "section": "Порты",
+      "title": "Хаб → Порты"
+    },
+    {
+      "id": "router.device.physical",
+      "article": "settings_router",
+      "section": "Интерфейсы",
+      "title": "Маршрутизатор → Physical"
+    },
+    {
+      "id": "router.device.config",
+      "article": "settings_router",
+      "section": "Global Settings",
+      "title": "Маршрутизатор → Config"
+    },
+    {
+      "id": "ap.device.config",
+      "article": "settings_ap",
+      "section": "Global Settings",
+      "title": "Точка доступа → Config"
+    },
+    {
+      "id": "server.device.config",
+      "article": "settings_server",
+      "section": "Config",
+      "title": "Сервер → Config"
+    },
+    {
+      "id": "server.config.settings",
+      "article": "settings_server",
+      "section": "Config",
+      "title": "Сервер → Config → Settings"
+    },
+    {
+      "id": "printer.device.config",
+      "article": "settings_printer",
+      "section": "Config",
+      "title": "Принтер → Config"
+    }
+  ]
+}
