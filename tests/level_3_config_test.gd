@@ -67,13 +67,23 @@ func _test_level_3() -> void:
 		"Laptop0 must stay disconnected until the player creates the Wi-Fi link."
 	)
 
+	for device_id in level.devices_by_id:
+		var initial_device = level.devices_by_id[device_id]
+		_expect(
+			initial_device.is_powered_on,
+			"Level 3 device %s must start powered on." % device_id
+		)
+		_expect(
+			not initial_device.is_booting,
+			"Level 3 device %s must start ready, without a boot delay." % device_id
+		)
+
 	for router_id in ["router0", "router1", "router2"]:
 		var router = level.devices_by_id.get(router_id)
 		_expect(router != null, "Missing router: " + router_id)
 		if router == null:
 			continue
 		_expect(not router.config_locked, router_id + " must be configurable.")
-		_expect(not router.is_powered_on, router_id + " must start powered off.")
 		_expect(
 			router.get_interface_names() == [
 				"FastEthernet0/0",
@@ -87,9 +97,56 @@ func _test_level_3() -> void:
 	var switch0 = level.devices_by_id.get("sw0")
 	_expect(switch0 != null, "Switch0 must exist.")
 	if switch0 != null:
-		_expect(switch0.get_interface_names().is_empty(), "Switch0 must start without modules.")
-	_expect(level.devices_by_id["pc0"].get_interface_names().is_empty(), "PC0 must start without modules.")
-	_expect(level.devices_by_id["server0"].get_interface_names().is_empty(), "Server0 must start without modules.")
+		var switch0_modules: Array = switch0.get_installed_switch_modules().values()
+		_expect(
+			switch0_modules.count("PT-SWITCH-NM-1CFE") == 4,
+			"Switch0 must start with four PT-SWITCH-NM-1CFE modules."
+		)
+		_expect(
+			switch0.get_interface_names().size() == 4,
+			"Switch0 must expose four ready Ethernet ports."
+		)
+	_expect(
+		level.devices_by_id["pc0"].installed_module == "PT-HOST-NM-1CE",
+		"PC0 must start with its Ethernet module installed."
+	)
+	_expect(
+		level.devices_by_id["server0"].installed_server_modules.get(0, "") == "PT-HOST-NM-1CFE",
+		"Server0 must start with its FastEthernet module installed."
+	)
+	_expect(
+		level.devices_by_id["ap0"].installed_module == "PT-REPEATER-NM-1CFE",
+		"AP0 must start with its repeater module installed."
+	)
+	_expect(
+		level.devices_by_id["laptop0"].installed_module == "WPC300N",
+		"Laptop0 must start with its Wi-Fi module installed."
+	)
+	_expect(
+		level.devices_by_id["printer0"].installed_module == "PT-HOST-NM-1CFE",
+		"Printer0 must start with its FastEthernet module installed."
+	)
+	for pc_id in ["pc1", "pc2"]:
+		_expect(
+			level.devices_by_id[pc_id].installed_module == "PT-HOST-NM-1CE",
+			pc_id + " must start with its Ethernet module installed."
+		)
+	for server_id in ["server1", "server2"]:
+		_expect(
+			level.devices_by_id[server_id].installed_server_modules.get(0, "") == "PT-HOST-NM-1CFE",
+			server_id + " must start with its FastEthernet module installed."
+		)
+	for ap_id in ["ap1"]:
+		_expect(
+			level.devices_by_id[ap_id].installed_module == "PT-REPEATER-NM-1CFE",
+			ap_id + " must start with its repeater module installed."
+		)
+	for switch_id in ["sw1", "sw2"]:
+		var switch_device = level.devices_by_id[switch_id]
+		_expect(
+			switch_device.get_installed_switch_modules().values().count("PT-SWITCH-NM-1CFE") == 4,
+			switch_id + " must start with four PT-SWITCH-NM-1CFE modules."
+		)
 
 	var router0 = level.devices_by_id["router0"]
 	var router1 = level.devices_by_id["router1"]
@@ -111,6 +168,7 @@ func _test_level_3() -> void:
 		_expect(icon_device != null, "Missing server/printer icon device: " + icon_id)
 		if icon_device == null:
 			continue
+		var initial_power: bool = bool(icon_device.is_powered_on)
 		var off_texture: Texture2D = (
 			icon_device.texture_server_off
 			if icon_device.device_type == "Server"
@@ -133,7 +191,7 @@ func _test_level_3() -> void:
 		icon_device.set_power(true)
 		var on_width: float = icon_device.sprite.texture.get_size().x * icon_device.sprite.scale.x
 		_expect(on_width >= 80.0, icon_id + " on icon must be scaled to the device size.")
-		icon_device.set_power(false)
+		icon_device.set_power(initial_power)
 
 	var task_panel = level.get_node("TaskPanel")
 	_expect(task_panel.steps_scroll != null, "TaskPanel must have a scroll container.")
@@ -152,8 +210,8 @@ func _test_level_3() -> void:
 		if objective is Dictionary:
 			objectives[str(objective.get("id", ""))] = objective
 
-	_expect(not level.evaluate_objective(objectives["module_pc0"]), "PC0 module objective must start incomplete.")
-	_expect(not level.evaluate_objective(objectives["power_all"]), "Power objective must start incomplete.")
+	_expect(level.evaluate_objective(objectives["module_pc0"]), "PC0 module objective must be complete immediately.")
+	_expect(level.evaluate_objective(objectives["power_all"]), "Power objective must be complete immediately.")
 	_expect(
 		(objectives["power_all"].get("devices", []) as Array).has("router0"),
 		"Power objective must include the configurable routers."
@@ -168,31 +226,18 @@ func _test_level_3() -> void:
 	)
 
 	var pc0 = level.devices_by_id["pc0"]
-	_expect(bool(pc0.install_module("PT-HOST-NM-1CE").get("ok", false)), "PC0 module install must succeed.")
-	_expect(level.evaluate_objective(objectives["module_pc0"]), "PC0 module objective must complete.")
-
-	for slot_index in range(4):
-		switch0.install_module_in_slot("PT-SWITCH-NM-1CFE", slot_index)
-	_expect(level.evaluate_objective(objectives["module_switch0"]), "Switch0 module count must complete.")
+	_expect(level.evaluate_objective(objectives["module_pc0"]), "PC0 module objective must be complete.")
+	_expect(level.evaluate_objective(objectives["module_switch0"]), "Switch0 module count must be complete.")
 	_expect(
 		NetworkSimulator._connection_interface_error(
 			router0, switch0, NetworkSimulator.CableType.STRAIGHT
 		).is_empty(),
-		"Router-to-switch straight cable must be allowed after modules are installed."
+		"Router-to-switch straight cable must be allowed with preinstalled modules."
 	)
-
-	_expect(
-		bool(server0.install_module_in_slot("PT-HOST-NM-1CFE", 0).get("ok", false)),
-		"Server0 module install must succeed."
-	)
-	_expect(level.evaluate_objective(objectives["module_server0"]), "Server0 module objective must complete.")
+	_expect(level.evaluate_objective(objectives["module_server0"]), "Server0 module objective must be complete.")
 
 	var ap0 = level.devices_by_id["ap0"]
-	_expect(
-		bool(ap0.install_module("PT-REPEATER-NM-1CFE").get("ok", false)),
-		"AP0 module install must succeed."
-	)
-	_expect(level.evaluate_objective(objectives["module_ap0"]), "AP0 module objective must complete.")
+	_expect(level.evaluate_objective(objectives["module_ap0"]), "AP0 module objective must be complete.")
 
 	server0.set_interface_ipv4_config("FastEthernet0", "83.16.0.2", "255.255.255.0")
 	server0.set_ipv4_gateway_dns("83.16.0.1", "12.163.1.2")
@@ -358,57 +403,31 @@ func _test_level_3() -> void:
 	var switch1 = level.devices_by_id["sw1"]
 	var switch2 = level.devices_by_id["sw2"]
 	var pc2 = level.devices_by_id["pc2"]
-	for slot_index in range(4):
-		switch1.install_module_in_slot("PT-SWITCH-NM-1CFE", slot_index)
-		switch2.install_module_in_slot("PT-SWITCH-NM-1CFE", slot_index)
-	for server_device in [server1, server2]:
-		server_device.install_module_in_slot("PT-HOST-NM-1CFE", 0)
-	var pc2_module: Dictionary = pc2.install_module("PT-HOST-NM-1CE")
-	_expect(bool(pc2_module.get("ok", false)), "PC2 module install must succeed.")
-	var laptop_module: Dictionary = laptop0.install_module("PT-HOST-NM-1CE")
-	_expect(bool(laptop_module.get("ok", false)), "Laptop0 module install must succeed.")
-
-	for network_device in [
-		laptop0,
-		pc2,
-		server1,
-		server2,
-		switch1,
-		switch2,
-		router0,
-		router1,
-		router2,
-	]:
-		network_device.set_power(true)
-		if network_device.device_type in ["Router", "Switch"]:
-			network_device.is_booting = false
-
-	_connect(level, laptop0, switch1)
-	_connect(level, server1, switch1)
-	_connect(level, router1, switch1)
-	_connect(level, server2, switch2)
-	_connect(level, router2, switch2)
+	var pc1 = level.devices_by_id["pc1"]
+	_expect(not switch1.get_interface_names().is_empty(), "Switch1 must have ready ports.")
+	_expect(not switch2.get_interface_names().is_empty(), "Switch2 must have ready ports.")
 	await get_tree().process_frame
 
 	router1.set_interface_ipv4_config("FastEthernet0/0", "195.16.13.1", "255.255.255.0")
 	router2.set_interface_ipv4_config("FastEthernet0/0", "12.163.1.1", "255.255.255.0")
 
-	var laptop_interface: DeviceInterface = laptop0.get_primary_interface()
 	var server1_interface: DeviceInterface = server1.get_primary_interface()
 	var server2_interface: DeviceInterface = server2.get_primary_interface()
-	_expect(laptop_interface != null, "Laptop0 must have an Ethernet interface.")
 	_expect(server1_interface != null, "Server1 must have an Ethernet interface.")
 	_expect(server2_interface != null, "Server2 must have an Ethernet interface.")
-	if laptop_interface != null:
-		laptop0.set_interface_ipv4_config(
-			laptop_interface.interface_name, "195.16.13.10", "255.255.255.0"
-		)
-		laptop0.set_ipv4_gateway_dns("195.16.13.1", "12.163.1.2")
 	if server1_interface != null:
 		server1.set_interface_ipv4_config(
 			server1_interface.interface_name, "195.16.13.2", "255.255.255.0"
 		)
 		server1.set_ipv4_gateway_dns("195.16.13.1", "12.163.1.2")
+		server1.set_dhcp_config({
+			"start_ip": "195.16.13.100",
+			"subnet_mask": "255.255.255.0",
+			"gateway": "195.16.13.1",
+			"dns": "12.163.1.2",
+			"max_users": 150,
+		})
+		server1.set_dhcp_service(true)
 	if server2_interface != null:
 		server2.set_interface_ipv4_config(
 			server2_interface.interface_name, "12.163.1.2", "255.255.255.0"
@@ -425,6 +444,61 @@ func _test_level_3() -> void:
 			pc2_interface.interface_name, "12.163.1.10", "255.255.255.0"
 		)
 		pc2.set_ipv4_gateway_dns("12.163.1.1", "12.163.1.2")
+
+	# Laptop0 подключён к AP1 по Wi-Fi, поэтому получает адрес через
+	# беспроводной интерфейс, а не через отдельный Ethernet-модуль.
+	var ap1 = level.devices_by_id["ap1"]
+	var ap1_wireless: WirelessSettings = ap1.get_interface("Port 1").wireless
+	ap1_wireless.ssid = "OfficeB"
+	ap1_wireless.authentication_mode = WirelessSettings.AUTH_WPA2_PSK
+	ap1_wireless.encryption_type = WirelessSettings.ENCRYPTION_AES
+	ap1_wireless.psk_passphrase = "Cisco12345"
+	_expect(level.evaluate_objective(objectives["wifi_ap1"]), "AP1 wireless objective must complete.")
+
+	var laptop_wireless: WirelessSettings = laptop0.get_interface("Wireless0").wireless
+	laptop_wireless.ssid = "OfficeB"
+	laptop_wireless.authentication_mode = WirelessSettings.AUTH_WPA2_PSK
+	laptop_wireless.encryption_type = WirelessSettings.ENCRYPTION_AES
+	laptop_wireless.psk_passphrase = "Cisco12345"
+	_expect(
+		level.evaluate_objective(objectives["wifi_laptop0"]),
+		"Laptop0 wireless objective must complete."
+	)
+	laptop0.configuration_changed.emit()
+	ap1.configuration_changed.emit()
+	await get_tree().process_frame
+	NetworkSimulator.refresh_wireless_connections()
+	await get_tree().process_frame
+	var laptop_link = NetworkSimulator.find_connection(ap1, laptop0)
+	_expect(laptop_link != null, "AP1 and Laptop0 must create a wireless link.")
+	if laptop_link != null:
+		laptop_link.setup(ap1, laptop0, NetworkSimulator.CableType.WIRELESS, 0.0)
+	_expect(level.evaluate_objective(objectives["wifi_link_b"]), "Laptop0 Wi-Fi link objective must complete.")
+
+	var laptop_interface: DeviceInterface = laptop0.get_primary_interface()
+	_expect(laptop_interface != null, "Laptop0 must have a wireless interface.")
+	if laptop_interface != null:
+		_expect(
+			laptop_interface.interface_kind == "wireless",
+			"Laptop0 primary interface must be wireless."
+		)
+		laptop0.set_interface_ipv4_mode(laptop_interface.interface_name, NetworkSettings.IPV4_DHCP)
+	pc1.set_interface_ipv4_mode("Ethernet0", NetworkSettings.IPV4_DHCP)
+	NetworkSimulator.refresh_dhcp_leases()
+	await get_tree().process_frame
+	_expect(level.evaluate_objective(objectives["dhcp_leases_b"]), "DHCP leases for network B must complete.")
+	if laptop_interface != null:
+		_expect(
+			laptop_interface.ipv4_address.begins_with("195.16.13."),
+			"Laptop0 must receive an address from Server1 over Wi-Fi."
+		)
+	var pc1_interface: DeviceInterface = pc1.get_primary_interface()
+	_expect(pc1_interface != null, "PC1 must have an Ethernet interface.")
+	if pc1_interface != null:
+		_expect(
+			pc1_interface.ipv4_address.begins_with("195.16.13."),
+			"PC1 must receive an address from Server1."
+		)
 
 	var cross_network_ping := NetworkSimulator.calculate_ping_route(pc0, "195.16.13.2")
 	_expect(

@@ -18,121 +18,151 @@
       "type": "PC",
       "name": "PC0",
       "position": [425, 160],
-      "power": false
+      "power": true
     },
     {
       "id": "server0",
       "type": "Server",
       "name": "Server0",
       "position": [845, 160],
-      "power": false
+      "power": true
     },
     {
       "id": "ap0",
       "type": "AccessPoint",
       "name": "AP0",
       "position": [520, 55],
-      "power": false
+      "power": true
     },
     {
       "id": "tablet0",
       "type": "Tablet",
       "name": "Tablet0",
       "position": [760, 55],
-      "power": false
+      "power": true
     },
     {
       "id": "sw0",
       "type": "Switch",
       "name": "Switch0",
       "position": [640, 160],
-      "power": false
+      "power": true
     },
     {
       "id": "router0",
       "type": "Router",
       "name": "Router0",
       "position": [640, 380],
-      "power": false
+      "power": true
     },
     {
       "id": "pc1",
       "type": "PC",
       "name": "PC1",
       "position": [1185, 405],
-      "power": false
+      "power": true
     },
     {
       "id": "server1",
       "type": "Server",
       "name": "Server1",
       "position": [1000, 405],
-      "power": false
+      "power": true
     },
     {
       "id": "ap1",
       "type": "AccessPoint",
       "name": "AP1",
       "position": [1000, 265],
-      "power": false
+      "power": true
     },
     {
       "id": "laptop0",
       "type": "Laptop",
       "name": "Laptop0",
       "position": [1140, 265],
-      "power": false
+      "power": true
     },
     {
       "id": "sw1",
       "type": "Switch",
       "name": "Switch1",
       "position": [1185, 595],
-      "power": false
+      "power": true
     },
     {
       "id": "router1",
       "type": "Router",
       "name": "Router1",
       "position": [795, 590],
-      "power": false
+      "power": true
     },
     {
       "id": "pc2",
       "type": "PC",
       "name": "PC2",
       "position": [95, 405],
-      "power": false
+      "power": true
     },
     {
       "id": "server2",
       "type": "Server",
       "name": "Server2",
       "position": [270, 405],
-      "power": false
+      "power": true
     },
     {
       "id": "printer0",
       "type": "Printer",
       "name": "Printer0",
       "position": [270, 265],
-      "power": false
+      "power": true
     },
     {
       "id": "sw2",
       "type": "Switch",
       "name": "Switch2",
       "position": [95, 595],
-      "power": false
+      "power": true
     },
     {
       "id": "router2",
       "type": "Router",
       "name": "Router2",
       "position": [435, 590],
-      "power": false
+      "power": true
     }
   ],
+  "module_presets": {
+    "pc0": ["PT-HOST-NM-1CE"],
+    "server0": ["PT-HOST-NM-1CFE"],
+    "ap0": ["PT-REPEATER-NM-1CFE"],
+    "sw0": [
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE"
+    ],
+    "pc1": ["PT-HOST-NM-1CE"],
+    "server1": ["PT-HOST-NM-1CFE"],
+    "ap1": ["PT-REPEATER-NM-1CFE"],
+    "laptop0": ["WPC300N"],
+    "sw1": [
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE"
+    ],
+    "pc2": ["PT-HOST-NM-1CE"],
+    "server2": ["PT-HOST-NM-1CFE"],
+    "printer0": ["PT-HOST-NM-1CFE"],
+    "sw2": [
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE"
+    ]
+  },
   "connections": [
     { "from": "router0", "to": "sw0", "cable": "straight" },
     { "from": "sw0", "to": "server0", "cable": "straight" },
