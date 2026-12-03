@@ -1,7 +1,7 @@
 {
   "id": 3,
   "title": "Уровень 3. Сети A, B и C",
-  "description": "Соберите топологию из трёх локальных сетей: установите модули, проложите кабели, настройте Wi-Fi, базовые службы и маршрутизаторы. Настройте RIP между сетями A, B и C, проверьте ping через маршрутизаторы и отправьте электронное письмо между устройствами разных сетей. На каждом маршрутизаторе уже установлены четыре модуля: FastEthernet0/0, Ethernet1/0, GigabitEthernet2/0 и Serial3/0.",
+  "description": "Соберите топологию из трёх локальных сетей: установите модули, настройте Wi-Fi, базовые службы и маршрутизаторы. Все кабели между проводными устройствами уже проложены; подключить по Wi-Fi нужно только планшет и ноутбук. Настройте RIP между сетями A, B и C, проверьте ping через маршрутизаторы и отправьте электронное письмо между устройствами разных сетей. На каждом маршрутизаторе уже установлены четыре модуля: FastEthernet0/0, Ethernet1/0, GigabitEthernet2/0 и Serial3/0.",
   "hints": -1,
   "empty_module_slots": true,
   "reset_server_services": true,
@@ -133,7 +133,23 @@
       "power": false
     }
   ],
-  "connections": [],
+  "connections": [
+    { "from": "router0", "to": "sw0", "cable": "straight" },
+    { "from": "sw0", "to": "server0", "cable": "straight" },
+    { "from": "sw0", "to": "pc0", "cable": "straight" },
+    { "from": "sw0", "to": "ap0", "cable": "straight" },
+    { "from": "router1", "to": "sw1", "cable": "straight" },
+    { "from": "sw1", "to": "server1", "cable": "straight" },
+    { "from": "sw1", "to": "pc1", "cable": "straight" },
+    { "from": "sw1", "to": "ap1", "cable": "straight" },
+    { "from": "router2", "to": "sw2", "cable": "straight" },
+    { "from": "sw2", "to": "server2", "cable": "straight" },
+    { "from": "sw2", "to": "pc2", "cable": "straight" },
+    { "from": "sw2", "to": "printer0", "cable": "straight" },
+    { "from": "router0", "to": "router1", "cable": "fiber" },
+    { "from": "router1", "to": "router2", "cable": "fiber" },
+    { "from": "router0", "to": "router2", "cable": "fiber" }
+  ],
   "objectives": [
     {
       "id": "module_pc0",
@@ -244,141 +260,6 @@
       "module": "PT-HOST-NM-1CFE",
       "interface_kind": "ethernet",
       "text": "Установите FastEthernet-модуль PT-HOST-NM-1CFE в Printer0."
-    },
-    {
-      "id": "cable_r0_sw0",
-      "type": "connection",
-      "from": "router0",
-      "to": "sw0",
-      "cable": "straight",
-      "interface_kind": "ethernet",
-      "text": "Соедините Router0 (FastEthernet0/0) и Switch0 прямым кабелем."
-    },
-    {
-      "id": "cable_sw0_server0",
-      "type": "connection",
-      "from": "sw0",
-      "to": "server0",
-      "cable": "straight",
-      "interface_kind": "ethernet",
-      "text": "Соедините Switch0 и Server0 прямым кабелем."
-    },
-    {
-      "id": "cable_sw0_pc0",
-      "type": "connection",
-      "from": "sw0",
-      "to": "pc0",
-      "cable": "straight",
-      "interface_kind": "ethernet",
-      "text": "Соедините Switch0 и PC0 прямым кабелем."
-    },
-    {
-      "id": "cable_sw0_ap0",
-      "type": "connection",
-      "from": "sw0",
-      "to": "ap0",
-      "cable": "straight",
-      "interface_kind": "ethernet",
-      "text": "Соедините Switch0 и AP0 прямым кабелем."
-    },
-    {
-      "id": "cable_r1_sw1",
-      "type": "connection",
-      "from": "router1",
-      "to": "sw1",
-      "cable": "straight",
-      "interface_kind": "ethernet",
-      "text": "Соедините Router1 (FastEthernet0/0) и Switch1 прямым кабелем."
-    },
-    {
-      "id": "cable_sw1_server1",
-      "type": "connection",
-      "from": "sw1",
-      "to": "server1",
-      "cable": "straight",
-      "interface_kind": "ethernet",
-      "text": "Соедините Switch1 и Server1 прямым кабелем."
-    },
-    {
-      "id": "cable_sw1_pc1",
-      "type": "connection",
-      "from": "sw1",
-      "to": "pc1",
-      "cable": "straight",
-      "interface_kind": "ethernet",
-      "text": "Соедините Switch1 и PC1 прямым кабелем."
-    },
-    {
-      "id": "cable_sw1_ap1",
-      "type": "connection",
-      "from": "sw1",
-      "to": "ap1",
-      "cable": "straight",
-      "interface_kind": "ethernet",
-      "text": "Соедините Switch1 и AP1 прямым кабелем."
-    },
-    {
-      "id": "cable_r2_sw2",
-      "type": "connection",
-      "from": "router2",
-      "to": "sw2",
-      "cable": "straight",
-      "interface_kind": "ethernet",
-      "text": "Соедините Router2 (FastEthernet0/0) и Switch2 прямым кабелем."
-    },
-    {
-      "id": "cable_sw2_server2",
-      "type": "connection",
-      "from": "sw2",
-      "to": "server2",
-      "cable": "straight",
-      "interface_kind": "ethernet",
-      "text": "Соедините Switch2 и Server2 прямым кабелем."
-    },
-    {
-      "id": "cable_sw2_pc2",
-      "type": "connection",
-      "from": "sw2",
-      "to": "pc2",
-      "cable": "straight",
-      "interface_kind": "ethernet",
-      "text": "Соедините Switch2 и PC2 прямым кабелем."
-    },
-    {
-      "id": "cable_sw2_printer0",
-      "type": "connection",
-      "from": "sw2",
-      "to": "printer0",
-      "cable": "straight",
-      "interface_kind": "ethernet",
-      "text": "Соедините Switch2 и Printer0 прямым кабелем."
-    },
-    {
-      "id": "cable_r0_r1",
-      "type": "connection",
-      "from": "router0",
-      "to": "router1",
-      "cable": "fiber",
-      "interface_kind": "fiber",
-      "text": "Соедините Router0 и Router1 оптоволоконным кабелем через GigabitEthernet2/0 (общая транзитная сеть D)."
-    },
-    {
-      "id": "cable_r1_r2",
-      "type": "connection",
-      "from": "router1",
-      "to": "router2",
-      "cable": "fiber",
-      "interface_kind": "fiber",
-      "text": "Соедините Router1 и Router2 оптоволоконным кабелем через GigabitEthernet2/0 (общая транзитная сеть D)."
-    },
-    {
-      "id": "cable_r0_r2",
-      "type": "connection",
-      "from": "router0",
-      "to": "router2",
-      "cable": "fiber",
-      "interface_kind": "fiber",
-      "text": "Соедините Router0 и Router2 оптоволоконным кабелем через GigabitEthernet2/0 (общая транзитная сеть D)."
     },
     {
       "id": "ip_router0_lan",
@@ -646,6 +527,17 @@
       "file": "index.html",
       "contains": "Корпоративный web-сервер!",
       "text": "В файле index.html на Server0 разместите текст «Корпоративный web-сервер!»."
+    },
+    {
+      "id": "web_cross_network",
+      "type": "http_access",
+      "from_device": "pc2",
+      "server": "server0",
+      "url": "http://www.server.ru/index.html",
+      "file": "index.html",
+      "contains": "Корпоративный web-сервер!",
+      "cross_network": true,
+      "text": "С PC2 в сети C откройте Web Browser и загрузите http://www.server.ru/index.html. Сайт Server0 из сети A должен открыться через маршрутизаторы."
     },
     {
       "id": "email_config",

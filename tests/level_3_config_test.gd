@@ -27,7 +27,45 @@ func _test_level_3() -> void:
 	await get_tree().process_frame
 
 	_expect(level.devices_by_id.size() == 17, "Level 3 must contain 17 devices.")
-	_expect(NetworkSimulator.connections.is_empty(), "Level 3 must start without cables.")
+	_expect(
+		NetworkSimulator.connections.size() == 15,
+		"Level 3 must start with 15 pre-wired cables between wired devices."
+	)
+	for pair in [
+		["router0", "sw0"],
+		["sw0", "server0"],
+		["sw0", "pc0"],
+		["sw0", "ap0"],
+		["router1", "sw1"],
+		["sw1", "server1"],
+		["sw1", "pc1"],
+		["sw1", "ap1"],
+		["router2", "sw2"],
+		["sw2", "server2"],
+		["sw2", "pc2"],
+		["sw2", "printer0"],
+		["router0", "router1"],
+		["router1", "router2"],
+		["router0", "router2"],
+	]:
+		_expect(
+			NetworkSimulator.find_connection(
+				level.devices_by_id[pair[0]], level.devices_by_id[pair[1]]
+			) != null,
+			"Level 3 must pre-connect %s and %s." % [pair[0], pair[1]]
+		)
+	_expect(
+		NetworkSimulator.find_connection(
+			level.devices_by_id["tablet0"], level.devices_by_id["ap0"]
+		) == null,
+		"Tablet0 must stay disconnected until the player creates the Wi-Fi link."
+	)
+	_expect(
+		NetworkSimulator.find_connection(
+			level.devices_by_id["laptop0"], level.devices_by_id["ap1"]
+		) == null,
+		"Laptop0 must stay disconnected until the player creates the Wi-Fi link."
+	)
 
 	for router_id in ["router0", "router1", "router2"]:
 		var router = level.devices_by_id.get(router_id)
@@ -174,6 +212,10 @@ func _test_level_3() -> void:
 	_expect(level.evaluate_objective(objectives["http_service"]), "Server0 HTTP objective must complete.")
 	server0.set_http_file("index.html", "<h1>Корпоративный web-сервер!</h1>")
 	_expect(level.evaluate_objective(objectives["http_page"]), "Server0 HTTP page objective must complete.")
+	_expect(
+		not level.evaluate_objective(objectives["web_cross_network"]),
+		"Cross-network website objective must start incomplete."
+	)
 
 	var server2 = level.devices_by_id["server2"]
 	server2.set_dns_service(true)
@@ -304,25 +346,31 @@ func _test_level_3() -> void:
 	_connect(level, router0, router1, NetworkSimulator.CableType.FIBER)
 	_connect(level, router1, router2, NetworkSimulator.CableType.FIBER)
 	_connect(level, router0, router2, NetworkSimulator.CableType.FIBER)
-	_expect(level.evaluate_objective(objectives["cable_r0_sw0"]), "Router0-Switch0 cable must complete.")
-	_expect(level.evaluate_objective(objectives["cable_r0_r1"]), "Router0-Router1 fiber must complete.")
-	_expect(level.evaluate_objective(objectives["cable_r1_r2"]), "Router1-Router2 fiber must complete.")
-	_expect(level.evaluate_objective(objectives["cable_r0_r2"]), "Router0-Router2 fiber must complete.")
+	_expect(
+		not objectives.has("cable_r0_sw0")
+			and not objectives.has("cable_r0_r1")
+			and not objectives.has("cable_sw0_pc0"),
+		"Wired cable objectives must be removed because those links start pre-connected."
+	)
 
 	# Полная межсетевая доставка: три маршрутизатора, DNS в сети C,
 	# почтовый сервер в сети B, отправитель в сети A.
 	var switch1 = level.devices_by_id["sw1"]
 	var switch2 = level.devices_by_id["sw2"]
+	var pc2 = level.devices_by_id["pc2"]
 	for slot_index in range(4):
 		switch1.install_module_in_slot("PT-SWITCH-NM-1CFE", slot_index)
 		switch2.install_module_in_slot("PT-SWITCH-NM-1CFE", slot_index)
 	for server_device in [server1, server2]:
 		server_device.install_module_in_slot("PT-HOST-NM-1CFE", 0)
+	var pc2_module: Dictionary = pc2.install_module("PT-HOST-NM-1CE")
+	_expect(bool(pc2_module.get("ok", false)), "PC2 module install must succeed.")
 	var laptop_module: Dictionary = laptop0.install_module("PT-HOST-NM-1CE")
 	_expect(bool(laptop_module.get("ok", false)), "Laptop0 module install must succeed.")
 
 	for network_device in [
 		laptop0,
+		pc2,
 		server1,
 		server2,
 		switch1,
@@ -368,6 +416,15 @@ func _test_level_3() -> void:
 		server2.set_ipv4_gateway_dns("12.163.1.1", "12.163.1.2")
 	server2.set_dns_service(true)
 	server2.add_dns_record("mail.server.ru", "195.16.13.2")
+	server2.add_dns_record("www.server.ru", "83.16.0.2")
+
+	var pc2_interface: DeviceInterface = pc2.get_primary_interface()
+	_expect(pc2_interface != null, "PC2 must have an Ethernet interface.")
+	if pc2_interface != null:
+		pc2.set_interface_ipv4_config(
+			pc2_interface.interface_name, "12.163.1.10", "255.255.255.0"
+		)
+		pc2.set_ipv4_gateway_dns("12.163.1.1", "12.163.1.2")
 
 	var cross_network_ping := NetworkSimulator.calculate_ping_route(pc0, "195.16.13.2")
 	_expect(
@@ -379,6 +436,29 @@ func _test_level_3() -> void:
 	_expect(
 		level.evaluate_objective(objectives["ping_pc0_server1"]),
 		"Cross-network ping objective must complete."
+	)
+
+	# Сайт, размещённый на Server0 в сети A, должен открываться из сети C
+	# по DNS-имени www.server.ru и по IP-адресу.
+	var browser := SimWebRequestHandler.new()
+	browser.device = pc2
+	var page_by_name: Dictionary = browser.fetch("http://www.server.ru/index.html")
+	_expect(
+		bool(page_by_name.get("ok", false)),
+		"PC2 must open www.server.ru across networks: " + str(page_by_name.get("text", ""))
+	)
+	_expect(
+		str(page_by_name.get("text", "")).contains("Корпоративный web-сервер!"),
+		"Cross-network browser must show the Server0 page content."
+	)
+	var page_by_ip: Dictionary = browser.fetch("http://83.16.0.2/index.html")
+	_expect(
+		bool(page_by_ip.get("ok", false)),
+		"PC2 must open Server0 by IP across networks: " + str(page_by_ip.get("text", ""))
+	)
+	_expect(
+		level.evaluate_objective(objectives["web_cross_network"]),
+		"Cross-network website objective must complete after a successful browser request."
 	)
 
 	var sent := EmailStore.send_from_device(
