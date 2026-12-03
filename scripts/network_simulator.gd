@@ -14,6 +14,11 @@ const END_DEVICE_TYPES: Array[String] = ["PC", "Laptop", "Tablet", "Printer", "S
 # Клиенты, которые могут автоматически подключаться к точке доступа.
 const WIRELESS_CLIENT_TYPES: Array[String] = ["PC", "Laptop", "Tablet"]
 
+# Параметры учебной модели ping.
+const PING_DEFAULT_COUNT := 5
+const PING_MAX_COUNT := 10
+const PING_TTL_START := 128
+
 # Метка на связи, созданной автоматически по Wi-Fi.
 const AUTO_WIRELESS_META := "auto_wireless"
 
@@ -92,6 +97,11 @@ var connections: Array = []
 # Выданные DHCP-адреса: { instance_id клиента: IPv4 }.
 var _dhcp_leases: Dictionary = {}
 
+# ARP-кэш: { "instance_id|интерфейс|source_ip|next_hop": true }.
+# Первый ICMP-запрос при холодном ARP теряется, как в Cisco: к моменту
+# следующего запроса нужный MAC-адрес уже известен.
+var _arp_cache: Dictionary = {}
+
 # Автоматическое подключение Wi-Fi выполняется один раз за кадр.
 var _wireless_refresh_queued := false
 var _wireless_refreshing := false
@@ -104,11 +114,56 @@ signal connection_activated(connection)
 # Уровень использует его для галочки в задании; служебные проверки пути
 # вызывают ping_ipv4() напрямую и сигнал не создают.
 signal ping_checked(source, target_address, ok)
+# Успешная загрузка HTTP/HTTPS-страницы через Web Browser.
+# Уровень использует событие для задания «откройте сайт из другой сети».
+signal website_accessed(source, target_device, url)
 
 # Command Prompt сообщает уровню о реальной команде ping через этот метод.
 # Сигнал остаётся публичным для других слушателей.
 func notify_ping_checked(source, target_address: String, ok: bool) -> void:
 	ping_checked.emit(source, target_address, ok)
+
+
+# Успешные запросы Web Browser. Храним только факт доступа, а не содержимое:
+# актуальность страницы уровень проверяет по самому HTTP-серверу.
+var website_accesses: Array[Dictionary] = []
+
+
+func record_website_access(
+	source: Device,
+	target_device: Device,
+	path: String,
+	url: String
+) -> void:
+	if source == null or target_device == null:
+		return
+	var normalized_path := path.strip_edges().trim_prefix("/")
+	if normalized_path.is_empty():
+		normalized_path = "index.html"
+	website_accesses.append({
+		"source": source,
+		"target": target_device,
+		"path": normalized_path,
+		"url": url,
+	})
+	website_accessed.emit(source, target_device, url)
+
+
+func has_website_access(source: Device, target_device: Device, path: String) -> bool:
+	if source == null or target_device == null:
+		return false
+	var normalized_path := path.strip_edges().trim_prefix("/")
+	if normalized_path.is_empty():
+		normalized_path = "index.html"
+	for entry in website_accesses:
+		if not (entry is Dictionary):
+			continue
+		if entry.get("source") != source or entry.get("target") != target_device:
+			continue
+		if str(entry.get("path", "")) == normalized_path:
+			return true
+	return false
+
 
 func register_device(device) -> void:
 	if device == null or not is_instance_valid(device):
@@ -123,6 +178,7 @@ func register_device(device) -> void:
 func unregister_device(device) -> void:
 	_disconnect_device_signals(device)
 	devices.erase(device)
+	_arp_cache.clear()
 	devices_changed.emit()
 	_queue_wireless_refresh()
 
@@ -268,6 +324,7 @@ func add_connection(connection) -> void:
 		connections.append(connection)
 		if connection.has_signal("connection_activated"):
 			connection.connection_activated.connect(_on_connection_activated.bind(connection))
+		_arp_cache.clear()
 		connections_changed.emit()
 
 func _on_connection_activated(connection) -> void:
@@ -275,6 +332,7 @@ func _on_connection_activated(connection) -> void:
 
 func remove_connection(connection) -> void:
 	connections.erase(connection)
+	_arp_cache.clear()
 	connections_changed.emit()
 
 # Очистить всё (при загрузке нового уровня)
@@ -284,10 +342,18 @@ func clear() -> void:
 	devices.clear()
 	connections.clear()
 	_dhcp_leases.clear()
+	_arp_cache.clear()
+	website_accesses.clear()
 	_wireless_refresh_queued = false
 	_wireless_refreshing = false
 	devices_changed.emit()
 	connections_changed.emit()
+
+
+# Сбросить ARP-кэш, например после изменения IP/MAC или перед тестом
+# холодного старта. Следующий ping снова потеряет первый запрос.
+func clear_arp_cache() -> void:
+	_arp_cache.clear()
 
 
 # Выдать DHCP-адреса всем клиентам, которые находятся в режиме DHCP
@@ -764,6 +830,17 @@ func _get_wireless_interface(device) -> DeviceInterface:
 # от источника до цели. При ошибке path обрезается до проблемного
 # устройства, чтобы пакет мог долететь именно до него и взорваться.
 func calculate_ping_route(source: Device, target_address: String) -> Dictionary:
+	return calculate_ping_route_from_interface(source, target_address, null)
+
+
+# source_interface_override нужен для обратного ICMP-ответа: он должен
+# отправляться с того интерфейса, на который пришёл запрос, а не с первого
+# включённого интерфейса устройства.
+func calculate_ping_route_from_interface(
+	source: Device,
+	target_address: String,
+	source_interface_override: DeviceInterface = null
+) -> Dictionary:
 	var path: Array = []
 	if source == null or not is_instance_valid(source):
 		return _route_result(false, path, "Устройство недоступно.")
@@ -778,9 +855,15 @@ func calculate_ping_route(source: Device, target_address: String) -> Dictionary:
 	if not _is_operational(source):
 		return _route_result(false, path, "Устройство выключено или ещё загружается.")
 
-	var source_interface := _find_source_ipv4_interface(source)
+	var source_interface: DeviceInterface = source_interface_override
+	if source_interface == null:
+		source_interface = _find_source_ipv4_interface(source)
 	if source_interface == null:
 		return _route_result(false, path, "У текущего устройства нет включённого IPv4-интерфейса.")
+	if source.get_interface(source_interface.interface_name) != source_interface:
+		return _route_result(false, path, "Интерфейс источника не принадлежит устройству.")
+	if not source_interface.enabled:
+		return _route_result(false, path, "Исходный интерфейс выключен.")
 	if not NetworkValidation.is_valid_ipv4(source_interface.ipv4_address):
 		return _route_result(false, path, "У исходного интерфейса некорректный IPv4-адрес.")
 	if not NetworkValidation.is_valid_subnet_mask(source_interface.subnet_mask):
@@ -894,6 +977,221 @@ func calculate_ping_route(source: Device, target_address: String) -> Dictionary:
 		extra
 	)
 	return _finalize_ping_result(gateway_result, target_device, target_interface)
+
+
+# Полная модель одной команды ping: пять ICMP Echo Request, независимый
+# обратный маршрут для Echo Reply и холодный ARP. Если MAC следующего узла
+# ещё не изучен, первый запрос теряется, а остальные четыре проходят.
+func simulate_ping(
+	source: Device,
+	target_address: String,
+	count: int = PING_DEFAULT_COUNT
+) -> Dictionary:
+	var attempt_count := clampi(count, 1, PING_MAX_COUNT)
+	var attempts: Array[Dictionary] = []
+	var forward := calculate_ping_route(source, target_address)
+	var result := {
+		"success": false,
+		"target_address": target_address,
+		# ICMP Echo Request (Type 8, Code 0) и Echo Reply (Type 0, Code 0).
+		"request_type": 8,
+		"request_code": 0,
+		"reply_type": 0,
+		"reply_code": 0,
+		"count": attempt_count,
+		"attempts": attempts,
+		"forward_route": forward,
+		"reply_route": {},
+		"summary": ".".repeat(attempt_count),
+		"received": 0,
+		"lost": attempt_count,
+		"source_address": "",
+		"ttl": 0,
+		"rtt_ms": 0,
+		"arp_miss": false,
+		"error_msg": "",
+	}
+
+	if not bool(forward.get("success", false)):
+		result["error_msg"] = str(forward.get("error_msg", ""))
+		for _index in range(attempt_count):
+			attempts.append(_ping_attempt(false, forward, {}, "", 0, 0, result["error_msg"], false))
+		return result
+
+	var source_interface: DeviceInterface = forward.get("source_interface") as DeviceInterface
+	var target_device: Device = forward.get("target_device") as Device
+	var target_interface: DeviceInterface = forward.get("target_interface") as DeviceInterface
+	if source_interface == null or target_device == null or target_interface == null:
+		result["error_msg"] = "Не удалось определить интерфейсы источника и цели."
+		for _index in range(attempt_count):
+			attempts.append(_ping_attempt(false, forward, {}, "", 0, 0, result["error_msg"], false))
+		return result
+
+	var source_address := source_interface.ipv4_address
+	result["source_address"] = source_address
+
+	# Ответ строится отдельно и может пойти другим путём: маршрутизаторы
+	# на обратном направлении заново выбирают маршрут до инициатора.
+	var reply := calculate_ping_route_from_interface(
+		target_device,
+		source_address,
+		target_interface
+	)
+	result["reply_route"] = reply
+	if not bool(reply.get("success", false)):
+		result["error_msg"] = "Обратный маршрут: " + str(reply.get("error_msg", ""))
+		for _index in range(attempt_count):
+			attempts.append(_ping_attempt(false, forward, reply, source_address, 0, 0, result["error_msg"], false))
+		return result
+
+	var forward_path: Array = forward.get("path", [])
+	var reply_path: Array = reply.get("path", [])
+	var next_hop := _next_hop_for_arp(
+		source,
+		source_interface,
+		target_address,
+		target_device,
+		forward_path
+	)
+	var arp_was_known := true
+	if not next_hop.is_empty():
+		var arp_key := _arp_key(source, source_interface, next_hop)
+		arp_was_known = _arp_cache.has(arp_key)
+		if not arp_was_known:
+			_arp_cache[arp_key] = true
+
+	var ttl := _reply_ttl(reply_path)
+	var rtt := _ping_rtt(forward_path, reply_path)
+	var received := 0
+	for index in range(attempt_count):
+		var arp_loss := index == 0 and not arp_was_known
+		var ok := not arp_loss
+		if ok:
+			received += 1
+		attempts.append(_ping_attempt(
+			ok,
+			forward,
+			reply,
+			source_address,
+			ttl,
+			rtt,
+			"" if ok else "Первый запрос потерян при разрешении ARP.",
+			arp_loss
+		))
+
+	result["received"] = received
+	result["lost"] = attempt_count - received
+	result["success"] = received > 0
+	result["ttl"] = ttl
+	result["rtt_ms"] = rtt
+	result["arp_miss"] = not arp_was_known
+	result["summary"] = _ping_summary(attempts)
+	if received == 0:
+		result["error_msg"] = "Нет ответа на ICMP Echo Request."
+	return result
+
+
+func _ping_attempt(
+	ok: bool,
+	forward: Dictionary,
+	reply: Dictionary,
+	source_address: String,
+	ttl: int,
+	rtt_ms: int,
+	error_msg: String,
+	arp_loss: bool
+) -> Dictionary:
+	return {
+		"success": ok,
+		"arp_loss": arp_loss,
+		"error_msg": error_msg,
+		"forward_route": forward,
+		"reply_route": reply,
+		"source_address": source_address,
+		"ttl": ttl,
+		"rtt_ms": rtt_ms,
+	}
+
+
+func _ping_summary(attempts: Array[Dictionary]) -> String:
+	var summary := ""
+	for attempt in attempts:
+		summary += "!" if bool(attempt.get("success", false)) else "."
+	return summary
+
+
+# TTL в Echo Reply уменьшается каждым маршрутизатором на обратном пути.
+func _reply_ttl(reply_path: Array) -> int:
+	var routers := 0
+	# Первый узел — сама цель: она создаёт Echo Reply с начальным TTL,
+	# а уменьшают его только транзитные маршрутизаторы.
+	for index in range(1, reply_path.size()):
+		var node = reply_path[index]
+		if node is Device and str(node.device_type) == "Router":
+			routers += 1
+	return maxi(PING_TTL_START - routers, 1)
+
+
+# Условная задержка: один миллисекунд на каждый сегмент прямого и обратного
+# пути, чтобы разные маршруты давали разное время отклика.
+func _ping_rtt(forward_path: Array, reply_path: Array) -> int:
+	return maxi(1, forward_path.size() + reply_path.size())
+
+
+# Для ARP важен MAC следующего L3-узла: цели в той же подсети или шлюза
+# при маршрутизации через роутер. Для команды на самом роутере берём
+# первый роутер/цель после него в уже построенном пути.
+func _next_hop_for_arp(
+	source: Device,
+	source_interface: DeviceInterface,
+	target_address: String,
+	target_device: Device,
+	path: Array
+) -> String:
+	if source_interface == null:
+		return ""
+	if _ipv4_in_network(
+		target_address,
+		source_interface.ipv4_address,
+		source_interface.subnet_mask
+	):
+		return target_address
+	if str(source.device_type) != "Router":
+		return source.network_settings.gateway_ipv4.strip_edges()
+
+	for index in range(1, path.size()):
+		var candidate = path[index]
+		if candidate == null or not is_instance_valid(candidate):
+			continue
+		if str(candidate.device_type) == "Switch":
+			continue
+		if candidate == target_device:
+			return target_address
+		var candidate_ip := _shared_interface_ip(source_interface, candidate)
+		if not candidate_ip.is_empty():
+			return candidate_ip
+		break
+	return ""
+
+
+func _shared_interface_ip(own_interface: DeviceInterface, other: Device) -> String:
+	for entry in _valid_ipv4_interfaces(other):
+		if _ipv4_in_network(
+			str(entry.get("ip", "")),
+			own_interface.ipv4_address,
+			own_interface.subnet_mask
+		):
+			return str(entry.get("ip", ""))
+	return ""
+
+
+func _arp_key(source: Device, source_interface: DeviceInterface, next_hop: String) -> String:
+	return "%d|%s|%s|%s" % [
+		source.get_instance_id(),
+		source_interface.interface_name,
+		source_interface.ipv4_address,
+		next_hop,
+	]
 
 
 func _finalize_ping_result(
@@ -1022,9 +1320,9 @@ func _append_path(path: Array, suffix: Array) -> void:
 		path.append(suffix[index])
 
 
-# Проверка IPv4-доступности для Command Prompt. Это не настоящий ICMP:
-# успех означает, что адрес принадлежит включённому интерфейсу, а пакет
-# может пройти до него по локальной сети или через шлюзы, static/RIP-маршруты.
+# Упрощённая проверка IPv4-доступности для служебных вызовов.
+# Для Command Prompt используйте simulate_ping(): он дополнительно
+# моделирует ICMP Echo Request/Reply, ARP и обратный маршрут.
 func ping_ipv4(source: Device, target_address: String) -> Dictionary:
 	var route := calculate_ping_route(source, target_address)
 	return {
