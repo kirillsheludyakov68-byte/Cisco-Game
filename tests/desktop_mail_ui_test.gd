@@ -40,6 +40,41 @@ func _test_mail_ui() -> void:
 	desktop.setup(pc)
 	await get_tree().process_frame
 
+	_expect(
+		DesktopAppCatalog.get_scene("command_prompt") != null,
+		"Command Prompt scene must load."
+	)
+	desktop.open_app("command_prompt")
+	await _wait_frames(2)
+	var prompt := desktop.get_app_content("command_prompt")
+	_expect(prompt is CommandPromptWindow, "Command Prompt window must open.")
+	if prompt is CommandPromptWindow:
+		prompt._print_help()
+		await get_tree().process_frame
+		_expect(
+			prompt.output.get_parsed_text().contains("ICMP"),
+			"Ping help must mention the ICMP simulation."
+		)
+		prompt._append_ping_report({
+			"success": true,
+			"count": 5,
+			"received": 4,
+			"lost": 1,
+			"summary": ".!!!!",
+			"forward_route": {"success": true},
+			"reply_route": {"success": true},
+			"ttl": 126,
+			"rtt_ms": 12,
+			"arp_miss": true,
+			"error_msg": "",
+		}, "10.0.0.2")
+		var report: String = prompt.output.get_parsed_text()
+		_expect(report.contains(".!!!!"), "Ping report must show the Cisco-style dots.")
+		_expect(
+			report.contains("Lost = 1 (20% loss)"),
+			"Ping report must show packet loss statistics."
+		)
+
 	desktop.open_app("configure_mail")
 	await _wait_frames(2)
 	var configure := desktop.get_app_content("configure_mail")
