@@ -168,7 +168,7 @@
             0,
             0,
             720,
-            330
+            430
           ]
         },
         {
@@ -210,130 +210,261 @@
           "rect": [
             24,
             108,
-            500,
+            560,
             20
           ],
           "text": "Профиль: Student · Суммарный счёт: 320"
         },
         {
-          "kind": "panel",
+          "kind": "label",
           "rect": [
             24,
-            140,
-            210,
-            150
-          ]
+            175,
+            64,
+            30
+          ],
+          "text": "Лёгкий",
+          "font_size": 12
         },
         {
-          "kind": "label",
+          "kind": "button",
           "rect": [
-            36,
-            152,
-            180,
-            24
+            96,
+            150,
+            112,
+            80
           ],
-          "text": "Уровень 1",
-          "font_size": 17
-        },
-        {
-          "kind": "note",
-          "rect": [
-            36,
-            180,
-            180,
-            60
-          ],
-          "text": "Первое соединение: модуль, кабель, ping."
-        },
-        {
-          "kind": "status",
-          "rect": [
-            36,
-            250,
-            180,
-            20
-          ],
-          "text": "Пройден · 100"
+          "text": "1",
+          "fill": "#3fa9f5",
+          "border": "#1565c0",
+          "font_size": 28
         },
         {
           "kind": "panel",
           "rect": [
-            254,
-            140,
-            210,
-            150
-          ]
-        },
-        {
-          "kind": "label",
-          "rect": [
-            266,
-            152,
-            180,
-            24
+            220,
+            150,
+            112,
+            80
           ],
-          "text": "Уровень 2",
-          "font_size": 17
-        },
-        {
-          "kind": "note",
-          "rect": [
-            266,
-            180,
-            180,
-            60
-          ],
-          "text": "Wi-Fi, DHCP, DNS и проверка связи."
-        },
-        {
-          "kind": "status",
-          "rect": [
-            266,
-            250,
-            180,
-            20
-          ],
-          "text": "Пройден · 200"
+          "text": "—",
+          "fill": "#e2eaf3",
+          "border": "#a8bdd3",
+          "text_color": "#6c7f96",
+          "font_size": 24
         },
         {
           "kind": "panel",
           "rect": [
-            484,
-            140,
-            210,
-            150
-          ]
+            344,
+            150,
+            112,
+            80
+          ],
+          "text": "—",
+          "fill": "#e2eaf3",
+          "border": "#a8bdd3",
+          "text_color": "#6c7f96",
+          "font_size": 24
+        },
+        {
+          "kind": "panel",
+          "rect": [
+            468,
+            150,
+            112,
+            80
+          ],
+          "text": "—",
+          "fill": "#e2eaf3",
+          "border": "#a8bdd3",
+          "text_color": "#6c7f96",
+          "font_size": 24
+        },
+        {
+          "kind": "panel",
+          "rect": [
+            592,
+            150,
+            112,
+            80
+          ],
+          "text": "—",
+          "fill": "#e2eaf3",
+          "border": "#a8bdd3",
+          "text_color": "#6c7f96",
+          "font_size": 24
         },
         {
           "kind": "label",
           "rect": [
-            496,
-            152,
-            180,
-            24
+            24,
+            267,
+            64,
+            30
           ],
-          "text": "Уровень 3",
-          "font_size": 17
+          "text": "Средний",
+          "font_size": 12
+        },
+        {
+          "kind": "button",
+          "rect": [
+            96,
+            242,
+            112,
+            80
+          ],
+          "text": "6",
+          "fill": "#f5c518",
+          "border": "#8a6a00",
+          "font_size": 28
+        },
+        {
+          "kind": "panel",
+          "rect": [
+            220,
+            242,
+            112,
+            80
+          ],
+          "text": "—",
+          "fill": "#e2eaf3",
+          "border": "#a8bdd3",
+          "text_color": "#6c7f96",
+          "font_size": 24
+        },
+        {
+          "kind": "panel",
+          "rect": [
+            344,
+            242,
+            112,
+            80
+          ],
+          "text": "—",
+          "fill": "#e2eaf3",
+          "border": "#a8bdd3",
+          "text_color": "#6c7f96",
+          "font_size": 24
+        },
+        {
+          "kind": "panel",
+          "rect": [
+            468,
+            242,
+            112,
+            80
+          ],
+          "text": "—",
+          "fill": "#e2eaf3",
+          "border": "#a8bdd3",
+          "text_color": "#6c7f96",
+          "font_size": 24
+        },
+        {
+          "kind": "panel",
+          "rect": [
+            592,
+            242,
+            112,
+            80
+          ],
+          "text": "—",
+          "fill": "#e2eaf3",
+          "border": "#a8bdd3",
+          "text_color": "#6c7f96",
+          "font_size": 24
+        },
+        {
+          "kind": "label",
+          "rect": [
+            24,
+            359,
+            64,
+            30
+          ],
+          "text": "Сложный",
+          "font_size": 12
+        },
+        {
+          "kind": "button",
+          "rect": [
+            96,
+            334,
+            112,
+            80
+          ],
+          "text": "11",
+          "fill": "#e53935",
+          "border": "#8e1c1c",
+          "font_size": 28
+        },
+        {
+          "kind": "panel",
+          "rect": [
+            220,
+            334,
+            112,
+            80
+          ],
+          "text": "—",
+          "fill": "#e2eaf3",
+          "border": "#a8bdd3",
+          "text_color": "#6c7f96",
+          "font_size": 24
+        },
+        {
+          "kind": "panel",
+          "rect": [
+            344,
+            334,
+            112,
+            80
+          ],
+          "text": "—",
+          "fill": "#e2eaf3",
+          "border": "#a8bdd3",
+          "text_color": "#6c7f96",
+          "font_size": 24
+        },
+        {
+          "kind": "panel",
+          "rect": [
+            468,
+            334,
+            112,
+            80
+          ],
+          "text": "—",
+          "fill": "#e2eaf3",
+          "border": "#a8bdd3",
+          "text_color": "#6c7f96",
+          "font_size": 24
+        },
+        {
+          "kind": "panel",
+          "rect": [
+            592,
+            334,
+            112,
+            80
+          ],
+          "text": "—",
+          "fill": "#e2eaf3",
+          "border": "#a8bdd3",
+          "text_color": "#6c7f96",
+          "font_size": 24
         },
         {
           "kind": "note",
           "rect": [
-            496,
-            180,
-            180,
-            60
+            96,
+            414,
+            608,
+            14
           ],
-          "text": "Три сети, RIP, службы и почта."
-        },
-        {
-          "kind": "status",
-          "rect": [
-            496,
-            250,
-            180,
-            20
-          ],
-          "text": "Доступен"
+          "text": "1, 6 и 11 — доступные сценарии",
+          "font_size": 10
         }
       ],
       "hotspots": [
