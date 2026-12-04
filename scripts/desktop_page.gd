@@ -140,7 +140,11 @@ func _open_app(app_id: String) -> void:
 		return
 
 	application_layer.add_child(frame)
-	frame.setup(str(app.get("title", app_id)))
+	frame.setup(
+		str(app.get("title", app_id)),
+		str(app.get("help_context", "")),
+		str(device.device_type) if device != null else ""
+	)
 	frame.set_content(content)
 	frame.close_requested.connect(_close_app.bind(app_id))
 	frame.focus_requested.connect(_on_frame_focus_requested.bind(app_id))
