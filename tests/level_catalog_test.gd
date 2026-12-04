@@ -11,6 +11,7 @@ var _failures: Array[String] = []
 func _ready() -> void:
 	_test_catalog_shape()
 	_test_slot_mapping()
+	_test_difficulty_rows()
 	_finish()
 
 
@@ -51,6 +52,59 @@ func _test_slot_mapping() -> void:
 	_expect(
 		LevelCatalog.get_level_title(11).contains("Сети"),
 		"Slot 11 must describe the multi-network scenario."
+	)
+
+
+func _test_difficulty_rows() -> void:
+	_expect(
+		LevelCatalog.get_slots_for_difficulty(LevelCatalog.DIFFICULTY_EASY)
+			== [1, 2, 3, 4, 5],
+		"Easy difficulty must occupy the first row."
+	)
+	_expect(
+		LevelCatalog.get_slots_for_difficulty(LevelCatalog.DIFFICULTY_MEDIUM)
+			== [6, 7, 8, 9, 10],
+		"Medium difficulty must occupy the second row."
+	)
+	_expect(
+		LevelCatalog.get_slots_for_difficulty(LevelCatalog.DIFFICULTY_HARD)
+			== [11, 12, 13, 14, 15],
+		"Hard difficulty must occupy the third row."
+	)
+	_expect(
+		LevelCatalog.get_first_slot_for_difficulty(LevelCatalog.DIFFICULTY_EASY) == 1,
+		"Easy row must start at slot 1."
+	)
+	_expect(
+		LevelCatalog.get_first_slot_for_difficulty(LevelCatalog.DIFFICULTY_MEDIUM) == 6,
+		"Medium row must start at slot 6."
+	)
+	_expect(
+		LevelCatalog.get_first_slot_for_difficulty(LevelCatalog.DIFFICULTY_HARD) == 11,
+		"Hard row must start at slot 11."
+	)
+	for slot in range(1, 6):
+		_expect(
+			LevelCatalog.get_difficulty(slot) == LevelCatalog.DIFFICULTY_EASY,
+			"Slot %d must be easy." % slot
+		)
+	for slot in range(6, 11):
+		_expect(
+			LevelCatalog.get_difficulty(slot) == LevelCatalog.DIFFICULTY_MEDIUM,
+			"Slot %d must be medium." % slot
+		)
+	for slot in range(11, 16):
+		_expect(
+			LevelCatalog.get_difficulty(slot) == LevelCatalog.DIFFICULTY_HARD,
+			"Slot %d must be hard." % slot
+		)
+	_expect(
+		LevelCatalog.get_difficulty_title(6) == "Средний",
+		"Medium difficulty must have a Russian title."
+	)
+	_expect(
+		LevelCatalog.get_difficulty_title(11) == "Сложный",
+		"Hard difficulty must have a Russian title."
 	)
 
 
