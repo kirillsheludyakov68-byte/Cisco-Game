@@ -89,8 +89,14 @@ static func get_level_title(slot: int) -> String:
 	return str(LEVEL_TITLES.get(slot, "Уровень %d" % slot))
 
 
-static func get_first_slot_for_difficulty(difficulty: String) -> int:
+static func get_slots_for_difficulty(difficulty: String) -> Array[int]:
+	var slots: Array[int] = []
 	for slot in range(1, LEVEL_COUNT + 1):
 		if get_difficulty(slot) == difficulty:
-			return slot
-	return 1
+			slots.append(slot)
+	return slots
+
+
+static func get_first_slot_for_difficulty(difficulty: String) -> int:
+	var slots := get_slots_for_difficulty(difficulty)
+	return slots[0] if not slots.is_empty() else 1
