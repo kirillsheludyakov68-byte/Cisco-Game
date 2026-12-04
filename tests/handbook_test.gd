@@ -43,6 +43,7 @@ func _test_context_targets() -> void:
 	_expect_target("level.3.addressing", "", "level_3", "Адресация сетей")
 	_expect_target("level.task_panel", "", "task_panel", "")
 	_expect_target("modules.catalog", "", "modules_catalog", "")
+	_expect_target("level_select.difficulty", "", "level_select", "Три ряда сложности")
 
 	for context_id in Handbook.get_context_ids():
 		var target := Handbook.get_context_target(context_id)
@@ -82,6 +83,12 @@ func _test_visuals() -> void:
 	_expect(Handbook.has_visual("services_dhcp"), "DHCP service must have a visual.")
 	_expect(Handbook.has_visual("level_3"), "Level 3 must have a topology visual.")
 	_expect(Handbook.has_visual("app_command_prompt"), "Command Prompt must have a visual.")
+	_expect(Handbook.has_visual("level_select"), "Level select must have a grid visual.")
+	var level_select_visual := Handbook.get_visual_data("level_select")
+	_expect(
+		(level_select_visual.get("hotspots", []) as Array).size() == 5,
+		"Level select visual must mark all three difficulty rows, profile and a locked tile."
+	)
 
 
 func _test_related_links() -> void:
@@ -149,6 +156,17 @@ func _test_open_context() -> void:
 	await _wait_frames(2)
 	_expect(Handbook.get_current_article_id() == "level_3", "Level 3 context must show level_3.")
 	_expect(Handbook.get_current_section() == "Маршрутизация RIP", "Level 3 context must scroll to RIP section.")
+
+	Handbook.open_context("level_select.difficulty")
+	await _wait_frames(2)
+	_expect(
+		Handbook.get_current_article_id() == "level_select",
+		"Difficulty context must show level_select."
+	)
+	_expect(
+		Handbook.get_current_section() == "Три ряда сложности",
+		"Difficulty context must scroll to the difficulty section."
+	)
 	Handbook.close()
 
 
