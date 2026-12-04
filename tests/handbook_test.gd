@@ -14,6 +14,7 @@ func _ready() -> void:
 	_test_context_targets()
 	_test_visuals()
 	_test_related_links()
+	_test_context_help_buttons()
 	await _test_open_context()
 	_finish()
 
@@ -91,6 +92,44 @@ func _test_related_links() -> void:
 				Handbook.get_article_data(str(related)).size() > 0,
 				"Article %s references missing related article %s." % [article_id, str(related)]
 			)
+
+
+func _test_context_help_buttons() -> void:
+	var header := PanelContainer.new()
+	var label := Label.new()
+	label.text = "Settings"
+	header.add_child(label)
+	add_child(header)
+
+	var button := ContextHelp.attach_to_header(
+		header,
+		"config.settings",
+		"PC",
+		"Проверка справки"
+	)
+	_expect(button != null, "Context help must create a button for a page header.")
+	if button != null:
+		_expect(
+			str(button.get_meta("help_context")) == "config.settings",
+			"Context help button must keep the requested context."
+		)
+		_expect(
+			str(button.get_meta("help_device_type")) == "PC",
+			"Context help button must keep the device type."
+		)
+		ContextHelp.update_header(header, "config.interface", "Router")
+		_expect(
+			str(button.get_meta("help_context")) == "config.interface",
+			"Updating a header must change the help context."
+		)
+		_expect(
+			str(button.get_meta("help_device_type")) == "Router",
+			"Updating a header must change the help device type."
+		)
+		ContextHelp.update_button(button, "", "")
+		_expect(not button.visible, "A help button without a context must be hidden.")
+
+	header.queue_free()
 
 
 func _test_open_context() -> void:
