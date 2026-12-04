@@ -89,6 +89,7 @@ var _zoom_scroll_bar: VScrollBar = null
 var _zoom_h_scroll_bar: HScrollBar = null
 var _updating_zoom_scroll := false
 var _boot_warning_active := false
+var _current_page := "physical"
 var _config_focus_modes: Dictionary = {}
 var _laptop_texture: Texture2D = null
 
@@ -429,9 +430,15 @@ func _on_tab_services() -> void:
 
 func _on_help_pressed() -> void:
 	if device == null:
-		Handbook.open()
+		Handbook.open_context("device.window")
 		return
-	Handbook.open_device(str(device.device_type))
+	var context_id := "device." + _current_page
+	if _current_page == "config" and config_panel != null:
+		context_id = config_panel.get_current_context_id()
+	elif _current_page == "services" and services_page != null \
+			and services_page.has_method("get_current_context_id"):
+		context_id = services_page.get_current_context_id()
+	Handbook.open_context(context_id, str(device.device_type))
 
 
 func _show_page(page: String) -> void:
@@ -455,6 +462,7 @@ func _show_page(page: String) -> void:
 			error_dialog.show_error(ERROR_POWERED_OFF)
 		return
 
+	_current_page = page
 	var was_config_visible := page_config.visible
 	var was_cli_visible := page_cli.visible
 	var was_desktop_visible := page_desktop.visible
