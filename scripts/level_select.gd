@@ -169,7 +169,7 @@ func _on_level_pressed(level_number: int) -> void:
 
 
 func _on_help_pressed() -> void:
-	Handbook.open()
+	Handbook.open_context("level_select")
 
 
 func _on_back_pressed() -> void:

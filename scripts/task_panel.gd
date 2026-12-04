@@ -52,6 +52,13 @@ func _ready() -> void:
 	MenuStyles.apply_button(menu_button, "secondary", 13, 10, 10)
 	reveal_step_button.pressed.connect(_reveal_next_step)
 	lamp_button.pressed.connect(_on_hint_pressed)
+	var hint_header := $HintWidget/VBox/Header as HBoxContainer
+	ContextHelp.attach_to_row(
+		hint_header,
+		"level.hint",
+		"",
+		"Справка по подсказкам и лампочке"
+	)
 
 	hint_panel.visible = false
 	completion_label.visible = false
@@ -225,7 +232,7 @@ func _toggle_collapsed() -> void:
 
 
 func _on_help_pressed() -> void:
-	Handbook.open()
+	Handbook.open_context("level.task_panel")
 
 
 func _on_menu_pressed() -> void:

@@ -245,7 +245,7 @@ func _on_continue_pressed() -> void:
 
 
 func _on_help_pressed() -> void:
-	Handbook.open()
+	Handbook.open_context("main_menu")
 
 
 func _on_exit_pressed() -> void:

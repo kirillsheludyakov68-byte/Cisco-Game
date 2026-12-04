@@ -18,11 +18,13 @@ var module_info_panel = null
 
 var _panel_normal_style: StyleBoxFlat
 var _panel_highlight_style: StyleBoxFlat
+var _help_button: Button = null
 
 
 func _ready() -> void:
 	_build_styles()
 	_style_scrollbar()
+	_build_header_help()
 	_populate_modules()
 	_apply_press_offset_to_header()
 
@@ -37,7 +39,34 @@ func setup(dev: Device, window, module_info = null, _extra = null) -> void:
 	device = dev
 	device_window = window
 	module_info_panel = module_info
+	if _help_button != null:
+		ContextHelp.update_button(
+			_help_button,
+			"device.modules",
+			str(device.device_type) if device != null else ""
+		)
 	_populate_modules()
+
+
+func _build_header_help() -> void:
+	var parent_box := header_button.get_parent() as VBoxContainer
+	if parent_box == null:
+		return
+	var row := HBoxContainer.new()
+	row.name = "HeaderRow"
+	row.add_theme_constant_override("separation", 4)
+	var index := header_button.get_index()
+	parent_box.remove_child(header_button)
+	header_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(header_button)
+	parent_box.add_child(row)
+	parent_box.move_child(row, index)
+	_help_button = ContextHelp.attach_to_row(
+		row,
+		"device.modules",
+		"",
+		"Справка по модулям и слотам"
+	)
 
 
 func _build_styles() -> void:

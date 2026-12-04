@@ -26,6 +26,12 @@ func _ready() -> void:
 	_register_button(NetworkSimulator.CableType.CROSSOVER, $PanelContainer/HBoxContainer/ButtonCrossover)
 	_register_button(NetworkSimulator.CableType.WIRELESS, $PanelContainer/HBoxContainer/ButtonWireless)
 	_register_button(NetworkSimulator.CableType.FIBER, $PanelContainer/HBoxContainer/ButtonFiber)
+	ContextHelp.attach_to_row(
+		$PanelContainer/HBoxContainer as HBoxContainer,
+		"level.cables",
+		"",
+		"Справка по кабелям и соединениям"
+	)
 	_clear_cable_cursor()
 
 	# Создаём временную линию, но скрываем её
