@@ -13,6 +13,7 @@ func _ready() -> void:
 	_test_slot_mapping()
 	_test_difficulty_rows()
 	_test_tile_styles()
+	await _test_level_select_grid()
 	_finish()
 
 
@@ -131,6 +132,54 @@ func _expect_tile_color(difficulty: String, unlocked: bool, color: Color) -> voi
 		]
 	)
 	button.free()
+
+
+func _test_level_select_grid() -> void:
+	var profile_name := "lt%d" % Time.get_ticks_usec()
+	var created := ProgressManager.create_profile(profile_name)
+	_expect(bool(created.get("ok", false)), "Level select test needs a profile.")
+	if not bool(created.get("ok", false)):
+		return
+
+	var profile_id := str(created.get("id", ""))
+	var packed := load("res://scenes/LevelSelect.tscn") as PackedScene
+	_expect(packed != null, "Level select scene must load.")
+	if packed == null:
+		ProgressManager.delete_profile(profile_id)
+		return
+	var scene: Control = packed.instantiate()
+	add_child(scene)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var grid := scene.find_child("LevelGrid", true, false) as GridContainer
+	_expect(grid != null, "Level select must expose the level grid.")
+	if grid != null:
+		_expect(grid.columns == LevelCatalog.COLUMNS, "Level grid must use five columns.")
+		_expect(grid.get_child_count() == 15, "Level grid must contain fifteen tiles.")
+		var tile1 := grid.get_child(0) as Button
+		var tile2 := grid.get_child(1) as Button
+		var tile6 := grid.get_child(5) as Button
+		var tile11 := grid.get_child(10) as Button
+		_expect(tile1.text == "1", "First tile must be level 1.")
+		_expect(tile6.text == "6", "Second row must start with level 6.")
+		_expect(tile11.text == "11", "Third row must start with level 11.")
+		_expect(str(tile6.get_meta("level_id")) == "2", "Slot 6 must keep level 2 progress.")
+		_expect(str(tile11.get_meta("level_id")) == "3", "Slot 11 must keep level 3 progress.")
+		_expect(tile2.disabled, "Unimplemented easy slots must stay locked.")
+		_expect(
+			(tile6.get_theme_stylebox("normal") as StyleBoxFlat).bg_color == MenuStyles.YELLOW,
+			"Slot 6 must be yellow."
+		)
+		_expect(
+			(tile11.get_theme_stylebox("normal") as StyleBoxFlat).bg_color == MenuStyles.RED,
+			"Slot 11 must be red."
+		)
+
+	scene.queue_free()
+	ProgressManager.delete_profile(profile_id)
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 
 func _expect(condition: bool, message: String) -> void:
