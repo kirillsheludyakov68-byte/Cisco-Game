@@ -86,6 +86,7 @@ func _build_ui() -> void:
 	content.add_child(grid_center)
 
 	var grid := GridContainer.new()
+	grid.name = "LevelGrid"
 	grid.columns = LevelCatalog.COLUMNS
 	grid.add_theme_constant_override("h_separation", TILE_SEPARATION)
 	grid.add_theme_constant_override("v_separation", TILE_SEPARATION)
