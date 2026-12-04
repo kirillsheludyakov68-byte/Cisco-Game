@@ -12,6 +12,7 @@ func _ready() -> void:
 	_test_catalog_shape()
 	_test_slot_mapping()
 	_test_difficulty_rows()
+	_test_tile_styles()
 	_finish()
 
 
@@ -106,6 +107,30 @@ func _test_difficulty_rows() -> void:
 		LevelCatalog.get_difficulty_title(11) == "Сложный",
 		"Hard difficulty must have a Russian title."
 	)
+
+
+func _test_tile_styles() -> void:
+	_expect_tile_color("easy", true, MenuStyles.BLUE)
+	_expect_tile_color("medium", true, MenuStyles.YELLOW)
+	_expect_tile_color("hard", true, MenuStyles.RED)
+	_expect_tile_color("easy", false, MenuStyles.GRAY)
+	_expect_tile_color("medium", false, MenuStyles.GRAY)
+	_expect_tile_color("hard", false, MenuStyles.GRAY)
+
+
+func _expect_tile_color(difficulty: String, unlocked: bool, color: Color) -> void:
+	var button := Button.new()
+	MenuStyles.apply_level_tile(button, unlocked, difficulty)
+	var style := button.get_theme_stylebox("normal")
+	_expect(
+		style is StyleBoxFlat and (style as StyleBoxFlat).bg_color == color,
+		"Level tile %s (unlocked=%s) must use color %s." % [
+			difficulty,
+			str(unlocked),
+			color.to_html(),
+		]
+	)
+	button.free()
 
 
 func _expect(condition: bool, message: String) -> void:
