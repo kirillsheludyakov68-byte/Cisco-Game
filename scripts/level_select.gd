@@ -98,10 +98,11 @@ func _build_ui() -> void:
 func _make_level_tile(level_number: int) -> Button:
 	var scene_path := LevelCatalog.get_scene_path(level_number)
 	var unlocked := not scene_path.is_empty()
+	var difficulty := LevelCatalog.get_difficulty(level_number)
 
 	var button := Button.new()
 	button.custom_minimum_size = TILE_SIZE
-	MenuStyles.apply_level_tile(button, unlocked)
+	MenuStyles.apply_level_tile(button, unlocked, difficulty)
 
 	if not unlocked:
 		button.icon = ICON_LOCK
