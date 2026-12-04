@@ -102,6 +102,8 @@ func _make_level_tile(level_number: int) -> Button:
 
 	var button := Button.new()
 	button.custom_minimum_size = TILE_SIZE
+	button.set_meta("level_slot", level_number)
+	button.set_meta("level_difficulty", difficulty)
 	MenuStyles.apply_level_tile(button, unlocked, difficulty)
 
 	if not unlocked:
@@ -109,10 +111,19 @@ func _make_level_tile(level_number: int) -> Button:
 		button.expand_icon = true
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.disabled = true
-		button.tooltip_text = "Уровень %d — скоро" % level_number
+		button.tooltip_text = "Уровень %d — %s. Скоро" % [
+			level_number,
+			LevelCatalog.get_difficulty_title(level_number),
+		]
 		return button
 
+	button.set_meta("level_id", LevelCatalog.get_level_id(level_number))
 	button.text = str(level_number)
+	button.tooltip_text = "Уровень %d — %s. %s" % [
+		level_number,
+		LevelCatalog.get_difficulty_title(level_number),
+		LevelCatalog.get_level_title(level_number),
+	]
 	button.pressed.connect(_on_level_pressed.bind(level_number))
 
 	var result := ProgressManager.get_level_result(
