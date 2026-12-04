@@ -1,0 +1,108 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/router_rip_page.gd" id="1_page"]
+
+[node name="RouterRipPage" type="PanelContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_page")
+
+[node name="Root" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 9
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 9
+theme_override_constants/margin_bottom = 9
+
+[node name="VBox" type="VBoxContainer" parent="Root"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="HeaderPanel" type="PanelContainer" parent="Root/VBox"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+
+[node name="HeaderLabel" type="Label" parent="Root/VBox/HeaderPanel"]
+layout_mode = 2
+text = "RIP"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StatusLabel" type="Label" parent="Root/VBox"]
+visible = false
+layout_mode = 2
+text = "Status"
+
+[node name="BodyScroll" type="ScrollContainer" parent="Root/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Body" type="VBoxContainer" parent="Root/VBox/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="RipEnabledCheck" type="CheckBox" parent="Root/VBox/BodyScroll/Body"]
+layout_mode = 2
+text = "RIP Routing"
+
+[node name="HintLabel" type="Label" parent="Root/VBox/BodyScroll/Body"]
+layout_mode = 2
+text = "Добавьте классовые сети, которые должен анонсировать RIP версии 2."
+autowrap_mode = 2
+
+[node name="NetworkRow" type="HBoxContainer" parent="Root/VBox/BodyScroll/Body"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="NetworkEdit" type="LineEdit" parent="Root/VBox/BodyScroll/Body/NetworkRow"]
+custom_minimum_size = Vector2(180, 25)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Сеть"
+
+[node name="AddButton" type="Button" parent="Root/VBox/BodyScroll/Body/NetworkRow"]
+custom_minimum_size = Vector2(78, 25)
+layout_mode = 2
+text = "Add"
+
+[node name="NetworksPanel" type="PanelContainer" parent="Root/VBox/BodyScroll/Body"]
+layout_mode = 2
+
+[node name="NetworksVBox" type="VBoxContainer" parent="Root/VBox/BodyScroll/Body/NetworksPanel"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Title" type="Label" parent="Root/VBox/BodyScroll/Body/NetworksPanel/NetworksVBox"]
+layout_mode = 2
+text = "RIP Networks"
+
+[node name="EmptyLabel" type="Label" parent="Root/VBox/BodyScroll/Body/NetworksPanel/NetworksVBox"]
+layout_mode = 2
+text = "Сети не добавлены."
+autowrap_mode = 2
+
+[node name="NetworksList" type="VBoxContainer" parent="Root/VBox/BodyScroll/Body/NetworksPanel/NetworksVBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="EquivalentPanel" type="PanelContainer" parent="Root/VBox"]
+custom_minimum_size = Vector2(0, 170)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="EquivalentVBox" type="VBoxContainer" parent="Root/VBox/EquivalentPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="EquivalentHeader" type="Label" parent="Root/VBox/EquivalentPanel/EquivalentVBox"]
+layout_mode = 2
+text = "Equivalent IOS Commands"
+
+[node name="IOSOutput" type="TextEdit" parent="Root/VBox/EquivalentPanel/EquivalentVBox"]
+layout_mode = 2
+size_flags_vertical = 3

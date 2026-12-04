@@ -1,10 +1,10 @@
 {
   "title": "Пособие",
-  "subtitle": "Краткий справочник по устройствам, настройкам и диагностике сети.",
+  "subtitle": "Интерактивный справочник по устройствам, настройкам, службам и уровням.",
   "categories": [
     {
-      "id": "basics",
-      "title": "Основы",
+      "id": "start",
+      "title": "Начало работы",
       "file": "basics.json"
     },
     {
@@ -13,14 +13,34 @@
       "file": "devices.json"
     },
     {
+      "id": "settings",
+      "title": "Настройки устройств",
+      "file": "settings.json"
+    },
+    {
       "id": "network",
-      "title": "Сеть и службы",
+      "title": "Сеть и протоколы",
       "file": "network.json"
     },
     {
       "id": "services",
-      "title": "Приложения",
+      "title": "Службы и приложения",
       "file": "services.json"
+    },
+    {
+      "id": "apps",
+      "title": "Рабочий стол",
+      "file": "apps.json"
+    },
+    {
+      "id": "levels",
+      "title": "Уровни и сценарии",
+      "file": "levels.json"
+    },
+    {
+      "id": "modules",
+      "title": "Модули и кабели",
+      "file": "modules.json"
     }
   ]
 }

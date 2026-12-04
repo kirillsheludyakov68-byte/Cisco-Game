@@ -1,27 +1,41 @@
 extends Window
 
-# Глобальное пособие. Содержимое лежит отдельно в data/help, поэтому
-# новые статьи и устройства можно добавлять без изменения интерфейса.
+# Глобальное интерактивное пособие. Содержимое лежит отдельно в data/help,
+# поэтому новые статьи, схемы и контекстные точки входа можно добавлять
+# без изменения интерфейса.
 
 const INDEX_PATH := "res://data/help/handbook.json"
 const HELP_DIR := "res://data/help/"
+const CONTEXTS_PATH := "res://data/help/contexts.json"
+const VISUALS_PATH := "res://data/help/visuals.json"
+const VISUAL_SCRIPT := preload("res://scripts/handbook_visual.gd")
 
 var _catalog: Array = []
 var _articles_by_id: Dictionary = {}
 var _device_articles: Dictionary = {}
+var _category_by_article: Dictionary = {}
 var _search_cache: Dictionary = {}
+var _contexts: Dictionary = {}
+var _visuals: Dictionary = {}
+var _article_context_titles: Dictionary = {}
 
 var _ui_root: Control = null
 var _categories_box: VBoxContainer = null
 var _content_title: Label = null
 var _content_summary: Label = null
-var _content_body: RichTextLabel = null
+var _content_box: VBoxContainer = null
 var _content_scroll: ScrollContainer = null
 var _search_edit: LineEdit = null
 var _article_buttons: Dictionary = {}
+var _section_controls: Dictionary = {}
+var _context_banner: PanelContainer = null
+var _context_banner_label: Label = null
 
 var _current_article_id := ""
 var _last_article_id := ""
+var _current_section := ""
+var _current_context_id := ""
+var _current_context_label := ""
 var _search_text := ""
 
 var _sidebar_normal := Color(0, 0, 0, 0)
@@ -43,6 +57,9 @@ func _ready() -> void:
 func open() -> void:
 	_ensure_ready()
 	_search_text = ""
+	_current_context_id = ""
+	_current_context_label = ""
+	_current_section = ""
 	if _search_edit != null:
 		_search_edit.text = ""
 	_rebuild_sidebar()
@@ -53,6 +70,10 @@ func open() -> void:
 
 
 func open_article(article_id: String) -> void:
+	open_article_at(article_id, "", "")
+
+
+func open_article_at(article_id: String, section_heading: String = "", context_label: String = "") -> void:
 	_ensure_ready()
 	if not _articles_by_id.has(article_id):
 		open()
@@ -60,9 +81,13 @@ func open_article(article_id: String) -> void:
 	_search_text = ""
 	if _search_edit != null:
 		_search_edit.text = ""
+	_current_section = section_heading
+	_current_context_label = context_label
 	_rebuild_sidebar()
 	_show_article(article_id)
 	_show_window()
+	if not section_heading.is_empty():
+		call_deferred("_scroll_to_section", section_heading)
 
 
 func open_device(device_type: String) -> void:
@@ -70,7 +95,112 @@ func open_device(device_type: String) -> void:
 	if article_id.is_empty():
 		open()
 		return
-	open_article(article_id)
+	open_article_at(article_id, "", "")
+
+
+# Открывает справку по конкретному элементу интерфейса.
+# Если для устройства есть более точная статья, используется она;
+# иначе — общий раздел или статья устройства.
+func open_context(context_id: String, device_type: String = "") -> void:
+	_ensure_ready()
+	var target := _resolve_context(context_id, device_type)
+	if target.is_empty():
+		if not device_type.is_empty():
+			open_device(device_type)
+		else:
+			open()
+		return
+	_current_context_id = context_id
+	open_article_at(
+		str(target.get("article", "")),
+		str(target.get("section", "")),
+		str(target.get("title", context_id))
+	)
+
+
+func get_context_target(context_id: String, device_type: String = "") -> Dictionary:
+	_ensure_ready()
+	return _resolve_context(context_id, device_type)
+
+
+func has_context(context_id: String, device_type: String = "") -> bool:
+	return not get_context_target(context_id, device_type).is_empty()
+
+
+func get_article_count() -> int:
+	_ensure_ready()
+	return _articles_by_id.size()
+
+
+func get_article_ids() -> Array[String]:
+	_ensure_ready()
+	var result: Array[String] = []
+	for article_id in _articles_by_id:
+		result.append(str(article_id))
+	result.sort()
+	return result
+
+
+func get_article_data(article_id: String) -> Dictionary:
+	_ensure_ready()
+	var article = _articles_by_id.get(article_id, null)
+	if article is Dictionary:
+		return article
+	return {}
+
+
+func get_context_count() -> int:
+	_ensure_ready()
+	return _contexts.size()
+
+
+func get_context_ids() -> Array[String]:
+	_ensure_ready()
+	var result: Array[String] = []
+	for context_id in _contexts:
+		result.append(str(context_id))
+	result.sort()
+	return result
+
+
+func get_visual_count() -> int:
+	_ensure_ready()
+	return _visuals.size()
+
+
+func get_visual_data(article_id: String) -> Dictionary:
+	_ensure_ready()
+	var visual = _visuals.get(article_id, null)
+	if visual is Dictionary:
+		return visual
+	return {}
+
+
+func get_current_article_id() -> String:
+	return _current_article_id
+
+
+func get_current_section() -> String:
+	return _current_section
+
+
+func has_visual(article_id: String) -> bool:
+	_ensure_ready()
+	return _visuals.has(article_id)
+
+
+func get_section_headings(article_id: String) -> Array[String]:
+	_ensure_ready()
+	var result: Array[String] = []
+	var article = _articles_by_id.get(article_id, null)
+	if not article is Dictionary:
+		return result
+	for section in article.get("sections", []):
+		if section is Dictionary:
+			var heading := str(section.get("heading", ""))
+			if not heading.is_empty():
+				result.append(heading)
+	return result
 
 
 func close() -> void:
@@ -121,7 +251,11 @@ func _load_catalog() -> void:
 	_catalog.clear()
 	_articles_by_id.clear()
 	_device_articles.clear()
+	_category_by_article.clear()
 	_search_cache.clear()
+	_contexts.clear()
+	_visuals.clear()
+	_article_context_titles.clear()
 
 	var index = _read_json(INDEX_PATH)
 	if not index is Dictionary:
@@ -153,13 +287,86 @@ func _load_catalog() -> void:
 			if article_id.is_empty():
 				continue
 			_articles_by_id[article_id] = article_data
+			_category_by_article[article_id] = category
 			_search_cache[article_id] = _make_search_blob(article_data)
 			(category["articles"] as Array).append(article_data)
+			_register_article_contexts(article_data)
 			for device_type in article_data.get("device_types", []):
 				var type_name := str(device_type)
 				if not type_name.is_empty() and not _device_articles.has(type_name):
 					_device_articles[type_name] = article_id
 		_catalog.append(category)
+
+	_load_contexts()
+	_load_visuals()
+	for article_id in _articles_by_id:
+		_search_cache[article_id] = _make_search_blob(_articles_by_id[article_id])
+
+
+func _register_article_contexts(article: Dictionary) -> void:
+	var article_id := str(article.get("id", ""))
+	var article_title := str(article.get("title", article_id))
+	for context_value in article.get("contexts", []):
+		var context_id := str(context_value)
+		if context_id.is_empty():
+			continue
+		_contexts[context_id] = {
+			"id": context_id,
+			"article": article_id,
+			"section": "",
+			"title": article_title,
+		}
+	for section in article.get("sections", []):
+		if not section is Dictionary:
+			continue
+		var heading := str(section.get("heading", ""))
+		for context_value in section.get("contexts", []):
+			var context_id := str(context_value)
+			if context_id.is_empty():
+				continue
+			_contexts[context_id] = {
+				"id": context_id,
+				"article": article_id,
+				"section": heading,
+				"title": heading if not heading.is_empty() else article_title,
+			}
+
+
+func _load_contexts() -> void:
+	var data = _read_json(CONTEXTS_PATH)
+	if data == null:
+		return
+	var entries: Array = []
+	if data is Dictionary:
+		entries = data.get("contexts", [])
+	elif data is Array:
+		entries = data
+	for entry in entries:
+		if not entry is Dictionary:
+			continue
+		var context_id := str(entry.get("id", ""))
+		if context_id.is_empty():
+			continue
+		_contexts[context_id] = entry
+		var article_id := str(entry.get("article", ""))
+		if not article_id.is_empty():
+			if not _article_context_titles.has(article_id):
+				_article_context_titles[article_id] = []
+			(_article_context_titles[article_id] as Array).append(
+				str(entry.get("title", context_id))
+			)
+
+
+func _load_visuals() -> void:
+	var data = _read_json(VISUALS_PATH)
+	if data == null:
+		return
+	if data is Dictionary:
+		var nested = data.get("visuals", null)
+		if nested is Dictionary:
+			_visuals = nested
+		else:
+			_visuals = data
 
 
 func _read_json(path: String):
@@ -180,6 +387,8 @@ func _make_search_blob(article: Dictionary) -> String:
 	]
 	for tag in article.get("tags", []):
 		parts.append(str(tag))
+	for context_title in _article_context_titles.get(str(article.get("id", "")), []):
+		parts.append(str(context_title))
 	for section in article.get("sections", []):
 		if section is Dictionary:
 			parts.append(str(section.get("heading", "")))
@@ -188,11 +397,48 @@ func _make_search_blob(article: Dictionary) -> String:
 
 
 func _first_article_id() -> String:
+	if _articles_by_id.has("start_here"):
+		return "start_here"
 	for category in _catalog:
 		var articles: Array = category.get("articles", [])
 		if not articles.is_empty():
 			return str(articles[0].get("id", ""))
 	return ""
+
+
+func _resolve_context(context_id: String, device_type: String) -> Dictionary:
+	var key := context_id.strip_edges()
+	if key.is_empty():
+		return {}
+
+	# Сначала ищем вариант для конкретного устройства: он точнее общего.
+	var type_key := device_type.to_lower().strip_edges()
+	if not type_key.is_empty():
+		var prefixed := type_key + "." + key
+		if _contexts.has(prefixed):
+			return _contexts[prefixed] as Dictionary
+		# Некоторые контексты уже содержат префикс устройства.
+		if key.begins_with(type_key + "."):
+			var without_prefix := key.substr(type_key.length() + 1)
+			if _contexts.has(without_prefix):
+				return _contexts[without_prefix] as Dictionary
+
+	if _contexts.has(key):
+		return _contexts[key] as Dictionary
+
+	if key.contains("."):
+		var tail := key.substr(key.find(".") + 1)
+		if _contexts.has(tail):
+			return _contexts[tail] as Dictionary
+
+	if not device_type.is_empty() and _device_articles.has(device_type):
+		return {
+			"id": context_id,
+			"article": str(_device_articles[device_type]),
+			"section": "",
+			"title": context_id,
+		}
+	return {}
 
 
 # --- Интерфейс -------------------------------------------------------------
@@ -259,7 +505,7 @@ func _build_header() -> Control:
 	title_box.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "Устройства, настройки и диагностика сети"
+	subtitle.text = "Интерактивная база знаний: устройства, настройки, службы и уровни"
 	subtitle.add_theme_font_size_override("font_size", 13)
 	subtitle.add_theme_color_override("font_color", MenuStyles.TEXT_MUTED)
 	title_box.add_child(subtitle)
@@ -347,17 +593,10 @@ func _build_body() -> Control:
 	_content_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	content_layout.add_child(_content_scroll)
 
-	_content_body = RichTextLabel.new()
-	_content_body.bbcode_enabled = true
-	_content_body.fit_content = true
-	_content_body.scroll_active = false
-	_content_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_content_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content_body.add_theme_font_size_override("normal_font_size", 15)
-	_content_body.add_theme_font_size_override("bold_font_size", 15)
-	_content_body.add_theme_color_override("default_color", MenuStyles.TEXT_DARK)
-	_content_body.meta_clicked.connect(_on_meta_clicked)
-	_content_scroll.add_child(_content_body)
+	_content_box = VBoxContainer.new()
+	_content_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content_box.add_theme_constant_override("separation", 12)
+	_content_scroll.add_child(_content_box)
 
 	return body
 
@@ -367,10 +606,18 @@ func _build_footer() -> Control:
 	footer.add_theme_constant_override("separation", 8)
 
 	var hint := Label.new()
-	hint.text = "Esc — закрыть · Ctrl+F — поиск"
+	hint.text = "Esc — закрыть · Ctrl+F — поиск · Нажмите на маркер схемы, чтобы перейти к разделу"
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint.add_theme_font_size_override("font_size", 12)
 	hint.add_theme_color_override("font_color", MenuStyles.TEXT_MUTED)
 	footer.add_child(hint)
+
+	var start_button := Button.new()
+	start_button.text = "С чего начать"
+	start_button.custom_minimum_size = Vector2(150.0, 28.0)
+	MenuStyles.apply_button(start_button, "secondary", 12, 10, 8)
+	start_button.pressed.connect(func() -> void: open_article("start_here"))
+	footer.add_child(start_button)
 
 	return footer
 
@@ -474,6 +721,9 @@ func _sidebar_style(bg: Color, active: bool) -> StyleBoxFlat:
 
 
 func _on_article_pressed(article_id: String) -> void:
+	_current_context_id = ""
+	_current_context_label = ""
+	_current_section = ""
 	_show_article(article_id)
 	_content_scroll.scroll_vertical = 0
 
@@ -502,36 +752,227 @@ func _show_article(article_id: String) -> void:
 	_content_title.text = str(article.get("title", article_id))
 	_content_summary.text = str(article.get("summary", ""))
 
-	var lines: Array[String] = []
+	_clear_content()
+	_section_controls.clear()
+
+	var category = _category_by_article.get(article_id, null)
+	if category is Dictionary:
+		_add_breadcrumb(str(category.get("title", "")))
+
+	if not _current_context_label.is_empty():
+		_add_context_banner(_current_context_label)
+
+	var visual = _visuals.get(article_id, null)
+	if visual is Dictionary:
+		_add_visual(visual)
+
 	for section in article.get("sections", []):
-		if not section is Dictionary:
-			continue
-		var heading := str(section.get("heading", ""))
-		if not heading.is_empty():
-			lines.append("[font_size=19][b]%s[/b][/font_size]" % heading)
-		lines.append(str(section.get("body", "")))
-		lines.append("")
+		if section is Dictionary:
+			_add_section(section)
 
-	var related: Array = article.get("related", [])
-	if not related.is_empty():
-		lines.append("[font_size=17][b]См. также[/b][/font_size]")
-		for related_id in related:
-			var related_article = _articles_by_id.get(str(related_id), null)
-			if related_article is Dictionary:
-				lines.append(
-					"• [url=article:%s]%s[/url]" % [
-						str(related_id),
-						str(related_article.get("title", related_id)),
-					]
-				)
-		lines.append("")
+	_add_related(article)
 
-	_content_body.text = "\n".join(lines)
+	_content_scroll.scroll_vertical = 0
 	for id in _article_buttons:
 		_apply_article_button_style(_article_buttons[id], str(id) == _current_article_id)
+
+
+func _clear_content() -> void:
+	for child in _content_box.get_children():
+		_content_box.remove_child(child)
+		child.queue_free()
+
+
+func _add_breadcrumb(category_title: String) -> void:
+	if category_title.is_empty():
+		return
+	var label := Label.new()
+	label.text = category_title.to_upper()
+	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_color_override("font_color", MenuStyles.BLUE_DARK)
+	label.add_theme_constant_override("outline_size", 0)
+	_content_box.add_child(label)
+
+
+func _add_context_banner(context_label: String) -> void:
+	_context_banner = PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#e8f4ff")
+	style.border_color = Color("#7fb8e8")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(8)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
+	_context_banner.add_theme_stylebox_override("panel", style)
+	_content_box.add_child(_context_banner)
+
+	_context_banner_label = Label.new()
+	_context_banner_label.text = "Справка по элементу: " + context_label
+	_context_banner_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_context_banner_label.add_theme_font_size_override("font_size", 13)
+	_context_banner_label.add_theme_color_override("font_color", MenuStyles.BLUE_DARK)
+	_context_banner.add_child(_context_banner_label)
+
+
+func _add_visual(visual: Dictionary) -> void:
+	var title := str(visual.get("title", "Схема интерфейса"))
+	var caption := str(visual.get("caption", "Нажмите на numbered-маркер, чтобы перейти к описанию элемента."))
+	var title_label := Label.new()
+	title_label.text = title
+	title_label.add_theme_font_size_override("font_size", 17)
+	title_label.add_theme_color_override("font_color", MenuStyles.TEXT_DARK)
+	_content_box.add_child(title_label)
+
+	var caption_label := Label.new()
+	caption_label.text = caption
+	caption_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caption_label.add_theme_font_size_override("font_size", 12)
+	caption_label.add_theme_color_override("font_color", MenuStyles.TEXT_MUTED)
+	_content_box.add_child(caption_label)
+
+	var visual_control := VISUAL_SCRIPT.new() as HandbookVisual
+	visual_control.setup(visual)
+	visual_control.marker_pressed.connect(_on_visual_marker_pressed)
+	_content_box.add_child(visual_control)
+
+	var hotspots: Array = visual.get("hotspots", [])
+	if hotspots.is_empty():
+		return
+	var legend_title := Label.new()
+	legend_title.text = "Маркеры схемы"
+	legend_title.add_theme_font_size_override("font_size", 14)
+	legend_title.add_theme_color_override("font_color", MenuStyles.TEXT_DARK)
+	_content_box.add_child(legend_title)
+
+	var legend := VBoxContainer.new()
+	legend.add_theme_constant_override("separation", 3)
+	_content_box.add_child(legend)
+	for hotspot in hotspots:
+		if not hotspot is Dictionary:
+			continue
+		var number := int(hotspot.get("number", 0))
+		var section := str(hotspot.get("section", ""))
+		var label := str(hotspot.get("label", ""))
+		var button := Button.new()
+		button.text = "%d. %s" % [number, label]
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.flat = true
+		button.focus_mode = Control.FOCUS_NONE
+		button.add_theme_font_size_override("font_size", 13)
+		button.add_theme_color_override("font_color", MenuStyles.BLUE_DARK)
+		button.add_theme_color_override("font_hover_color", MenuStyles.BLUE_DARK)
+		button.pressed.connect(_scroll_to_section.bind(section))
+		legend.add_child(button)
+
+
+func _add_section(section: Dictionary) -> void:
+	var heading := str(section.get("heading", ""))
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", _section_style())
+	_content_box.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
+	panel.add_child(margin)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 5)
+	margin.add_child(box)
+
+	if not heading.is_empty():
+		var heading_label := Label.new()
+		heading_label.text = heading
+		heading_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		heading_label.add_theme_font_size_override("font_size", 18)
+		heading_label.add_theme_color_override("font_color", MenuStyles.TEXT_DARK)
+		box.add_child(heading_label)
+
+	var body := RichTextLabel.new()
+	body.bbcode_enabled = true
+	body.fit_content = true
+	body.scroll_active = false
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_font_size_override("normal_font_size", 14)
+	body.add_theme_font_size_override("bold_font_size", 14)
+	body.add_theme_color_override("default_color", MenuStyles.TEXT_DARK)
+	body.text = str(section.get("body", ""))
+	body.meta_clicked.connect(_on_meta_clicked)
+	box.add_child(body)
+
+	if not heading.is_empty():
+		_section_controls[heading] = panel
+
+
+func _section_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#fbfdff")
+	style.border_color = Color("#d7e8f7")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(8)
+	return style
+
+
+func _add_related(article: Dictionary) -> void:
+	var related: Array = article.get("related", [])
+	if related.is_empty():
+		return
+	var title := Label.new()
+	title.text = "См. также"
+	title.add_theme_font_size_override("font_size", 16)
+	title.add_theme_color_override("font_color", MenuStyles.TEXT_DARK)
+	_content_box.add_child(title)
+
+	var links := RichTextLabel.new()
+	links.bbcode_enabled = true
+	links.fit_content = true
+	links.scroll_active = false
+	links.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	links.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	links.add_theme_font_size_override("normal_font_size", 14)
+	links.add_theme_color_override("default_color", MenuStyles.TEXT_DARK)
+	links.meta_clicked.connect(_on_meta_clicked)
+	var lines: Array[String] = []
+	for related_id in related:
+		var related_article = _articles_by_id.get(str(related_id), null)
+		if related_article is Dictionary:
+			lines.append(
+				"• [url=article:%s]%s[/url]" % [
+					str(related_id),
+					str(related_article.get("title", related_id)),
+				]
+			)
+	links.text = "\n".join(lines)
+	_content_box.add_child(links)
+
+
+func _scroll_to_section(section_heading: String) -> void:
+	if section_heading.is_empty():
+		return
+	var control := _section_controls.get(section_heading, null) as Control
+	if control == null:
+		return
+	_current_section = section_heading
+	_content_scroll.ensure_control_visible(control)
+	control.modulate = Color("#fff2c9")
+	var tween := create_tween()
+	tween.tween_property(control, "modulate", Color.WHITE, 0.8)
+
+
+func _on_visual_marker_pressed(section: String, _number: int) -> void:
+	_scroll_to_section(section)
 
 
 func _on_meta_clicked(meta: Variant) -> void:
 	var value := str(meta)
 	if value.begins_with("article:"):
 		open_article(value.substr("article:".length()))
+	elif value.begins_with("context:"):
+		open_context(value.substr("context:".length()))
+	elif value.begins_with("section:"):
+		_scroll_to_section(value.substr("section:".length()))

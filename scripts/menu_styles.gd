@@ -6,6 +6,14 @@ const BLUE := Color("#3fa9f5")
 const BLUE_HOVER := Color("#5bbcff")
 const BLUE_PRESSED := Color("#258fd8")
 const BLUE_DARK := Color("#1565c0")
+const YELLOW := Color("#f5c518")
+const YELLOW_HOVER := Color("#ffd84a")
+const YELLOW_PRESSED := Color("#d9a900")
+const YELLOW_DARK := Color("#8a6a00")
+const RED := Color("#e53935")
+const RED_HOVER := Color("#f25552")
+const RED_PRESSED := Color("#c62828")
+const RED_DARK := Color("#8e1c1c")
 const GRAY := Color("#c9d6e5")
 const GRAY_HOVER := Color("#dce6f2")
 const GRAY_PRESSED := Color("#b0c2d6")
@@ -145,11 +153,35 @@ static func _flat_help_style(bg: Color, border: Color) -> StyleBoxFlat:
 	return style
 
 
-static func apply_level_tile(button: Button, unlocked: bool) -> void:
-	var bg := BLUE if unlocked else GRAY
-	var hover_bg := BLUE_HOVER if unlocked else GRAY
-	var pressed_bg := BLUE_PRESSED if unlocked else GRAY_PRESSED
-	var border := BLUE_DARK if unlocked else GRAY_DARK
+static func apply_level_tile(
+	button: Button,
+	unlocked: bool,
+	difficulty: String = "easy"
+) -> void:
+	var bg := BLUE
+	var hover_bg := BLUE_HOVER
+	var pressed_bg := BLUE_PRESSED
+	var border := BLUE_DARK
+	var outline := Color("#0b4f8a")
+
+	if not unlocked:
+		bg = GRAY
+		hover_bg = GRAY
+		pressed_bg = GRAY_PRESSED
+		border = GRAY_DARK
+		outline = Color("#42566d")
+	elif difficulty == "medium":
+		bg = YELLOW
+		hover_bg = YELLOW_HOVER
+		pressed_bg = YELLOW_PRESSED
+		border = YELLOW_DARK
+		outline = Color("#6b5200")
+	elif difficulty == "hard":
+		bg = RED
+		hover_bg = RED_HOVER
+		pressed_bg = RED_PRESSED
+		border = RED_DARK
+		outline = Color("#6d1717")
 
 	var normal := panel_style(bg, border, 18, 4)
 	normal.content_margin_left = 0
@@ -161,7 +193,7 @@ static func apply_level_tile(button: Button, unlocked: bool) -> void:
 	button.add_theme_stylebox_override("pressed", panel_style(pressed_bg, border, 18, 4))
 	button.add_theme_stylebox_override("disabled", panel_style(GRAY, GRAY_DARK, 18, 4))
 	button.add_theme_color_override("font_color", Color.WHITE)
-	button.add_theme_color_override("font_outline_color", Color("#0b4f8a"))
+	button.add_theme_color_override("font_outline_color", outline)
 	button.add_theme_constant_override("outline_size", 8)
 	button.add_theme_font_size_override("font_size", 56)
 	button.focus_mode = Control.FOCUS_NONE

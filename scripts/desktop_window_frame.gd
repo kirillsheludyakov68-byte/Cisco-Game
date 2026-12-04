@@ -13,6 +13,7 @@ signal focus_requested(window: Control)
 
 var _dragging := false
 var _drag_offset := Vector2.ZERO
+var _help_button: Button = null
 
 
 func _ready() -> void:
@@ -20,11 +21,21 @@ func _ready() -> void:
 	close_button.pressed.connect(_on_close_pressed)
 	title_bar.gui_input.connect(_on_title_bar_gui_input)
 	gui_input.connect(_on_window_gui_input)
+	_help_button = ContextHelp.make_button(
+		"",
+		"",
+		"Справка по этому приложению"
+	)
+	_help_button.visible = false
+	title_row.add_child(_help_button)
+	title_row.move_child(_help_button, close_button.get_index())
 	set_process(false)
 
 
-func setup(title: String) -> void:
+func setup(title: String, help_context: String = "", device_type: String = "") -> void:
 	title_label.text = title
+	if _help_button != null:
+		ContextHelp.update_button(_help_button, help_context, device_type)
 
 
 func set_content(content: Control) -> void:

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://db5n5xrbugki6"
-path="res://.godot/imported/Printer_off.png-9dd3cd99ce9f239041faaacf52bb0bc6.ctex"
+uid="uid://bq76cv45h1r7o"
+path="res://.godot/imported/PowerOffHor.png-a96d700f9ee0107061ec60936b528b86.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/devices/Printer_off.png"
-dest_files=["res://.godot/imported/Printer_off.png-9dd3cd99ce9f239041faaacf52bb0bc6.ctex"]
+source_file="res://assets/lvl3 router/PowerOffHor.png"
+dest_files=["res://.godot/imported/PowerOffHor.png-a96d700f9ee0107061ec60936b528b86.ctex"]
 
 [params]
 

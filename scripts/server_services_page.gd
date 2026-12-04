@@ -100,6 +100,17 @@ func setup(dev: Device) -> void:
 	refresh()
 
 
+func get_current_context_id() -> String:
+	match _current_page:
+		PAGE_DHCP:
+			return "server.services.dhcp"
+		PAGE_DNS:
+			return "server.services.dns"
+		PAGE_EMAIL:
+			return "server.services.email"
+	return "server.services.http"
+
+
 func refresh() -> void:
 	_updating = true
 	if device == null:
@@ -176,6 +187,7 @@ func _build_ui() -> void:
 	root_margin.add_child(root_box)
 
 	header_panel = PanelContainer.new()
+	header_panel.name = "HeaderPanel"
 	header_panel.custom_minimum_size = Vector2(0, 28)
 	header_panel.add_theme_stylebox_override("panel", ConfigStyles.header_panel())
 	root_box.add_child(header_panel)
@@ -185,6 +197,12 @@ func _build_ui() -> void:
 	header_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ConfigStyles.apply_bold_label(header_label, 14)
 	header_panel.add_child(header_label)
+	ContextHelp.attach_to_header(
+		header_panel,
+		get_current_context_id(),
+		"Server",
+		"Справка по выбранной службе сервера"
+	)
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -739,6 +757,7 @@ func _show_page(page_id: String) -> void:
 		var nav_button: Button = nav_buttons[key]
 		nav_button.button_pressed = str(key) == page_id
 	content_header.text = str(PAGE_TITLES.get(page_id, "Services"))
+	ContextHelp.update_header(header_panel, get_current_context_id(), "Server")
 
 
 func _set_status(text: String, is_error: bool = false, success: bool = false) -> void:

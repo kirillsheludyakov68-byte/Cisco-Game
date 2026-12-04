@@ -65,13 +65,17 @@ func fetch(url: String) -> Dictionary:
 	var title := _extract_title(content)
 	if title.is_empty():
 		title = path
-	return {
+	var result := {
 		"ok": true,
 		"status": 200,
 		"url": url,
 		"title": title,
 		"text": _html_to_text(content),
 	}
+	var simulator = _get_simulator()
+	if simulator != null and simulator.has_method("record_website_access"):
+		simulator.record_website_access(device, target, path, url)
+	return result
 
 
 func _parse_url(url: String) -> Dictionary:

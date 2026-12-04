@@ -54,6 +54,14 @@ func _build_ui() -> void:
 	MenuStyles.apply_text(hint, 16, MenuStyles.TEXT_MUTED)
 	top.add_child(hint)
 
+	var help_button := ContextHelp.make_button(
+		"profile_select",
+		"",
+		"Справка по профилям и удалению прогресса"
+	)
+	help_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(help_button)
+
 	var title_center := CenterContainer.new()
 	content.add_child(title_center)
 
@@ -228,10 +236,20 @@ func _build_delete_dialog() -> void:
 	content.add_theme_constant_override("separation", 16)
 	margin.add_child(content)
 
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 8)
+	content.add_child(title_row)
+
 	var title := Label.new()
 	title.text = "Удаление профиля"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	MenuStyles.apply_title(title, 28, MenuStyles.DANGER_DARK, 0)
-	content.add_child(title)
+	title_row.add_child(title)
+	title_row.add_child(ContextHelp.make_button(
+		"profile_select.delete",
+		"",
+		"Справка по удалению профиля"
+	))
 
 	delete_label = Label.new()
 	delete_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

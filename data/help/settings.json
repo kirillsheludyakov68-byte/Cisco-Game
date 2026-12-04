@@ -1,0 +1,792 @@
+[
+  {
+    "id": "settings_config_overview",
+    "title": "Навигация Config",
+    "tags": [
+      "config",
+      "настройки",
+      "интерфейс",
+      "global settings",
+      "навигация"
+    ],
+    "device_types": [],
+    "summary": "Как устроена вкладка Config: глобальные настройки, интерфейсы и специальные разделы.",
+    "sections": [
+      {
+        "heading": "Структура вкладки",
+        "body": "Слева находится навигация. В верхней части расположены глобальные настройки, ниже — сетевые интерфейсы устройства.\n\nУ маршрутизатора дополнительно есть разделы Static Routes, RIP и Algorithm Settings. У сервера на вкладке Services находятся сетевые службы.",
+        "contexts": [
+          "config.overview"
+        ]
+      },
+      {
+        "heading": "Global Settings",
+        "body": "Глобальные настройки задают имя устройства, шлюз и DNS, если эти параметры вынесены на страницу. Для некоторых устройств здесь также отображается сводка интерфейсов.\n\nПосле изменения нажмите кнопку применения. Несохранённые значения могут быть потеряны при закрытии окна.",
+        "contexts": [
+          "config.settings"
+        ]
+      },
+      {
+        "heading": "Интерфейсы",
+        "body": "Каждый сетевой адаптер имеет отдельную страницу. На ней отображаются состояние порта, скорость, дуплекс, MAC-адрес и параметры IPv4/IPv6.\n\nДля Ethernet-интерфейса можно выбрать статический адрес или DHCP. Для беспроводного интерфейса дополнительно задаются SSID и безопасность.",
+        "contexts": [
+          "config.interface"
+        ]
+      },
+      {
+        "heading": "Маршрутизатор",
+        "body": "Static Routes задаёт маршруты вручную, RIP включает динамический обмен маршрутами, Algorithm Settings управляет таймерами RIP.\n\nИзменения применяются на конкретной странице. Проверяйте маршруты после изменения адресов интерфейсов.",
+        "contexts": [
+          "config.router.static",
+          "config.router.rip",
+          "config.router.algorithm"
+        ]
+      }
+    ],
+    "related": [
+      "settings_interface_page",
+      "settings_router",
+      "settings_wireless_page",
+      "settings_cellular_page"
+    ],
+    "contexts": [
+      "config.overview"
+    ]
+  },
+  {
+    "id": "settings_pc",
+    "title": "Настройки PC",
+    "tags": [
+      "pc",
+      "настройки",
+      "config",
+      "fastethernet",
+      "ipv4",
+      "dhcp",
+      "desktop"
+    ],
+    "device_types": [],
+    "summary": "Physical, Config, интерфейс FastEthernet0 и рабочий стол компьютера.",
+    "sections": [
+      {
+        "heading": "Physical",
+        "body": "На вкладке Physical находятся питание и слоты. Для проводной сети установите Ethernet-модуль, для беспроводной — WMP300N.\n\nПеред установкой или извлечением модуля выключите компьютер.",
+        "contexts": [
+          "pc.device.physical"
+        ]
+      },
+      {
+        "heading": "Config → Settings",
+        "body": "Глобальные настройки PC включают отображаемое имя и параметры, общие для устройства. Имя используется в заданиях и подсказках.\n\nЕсли на странице есть шлюз и DNS, они применяются к активному интерфейсу.",
+        "contexts": [
+          "pc.config.settings"
+        ]
+      },
+      {
+        "heading": "Config → FastEthernet0",
+        "body": "Основные поля: Port Status, Bandwidth, Duplex, MAC Address, IPv4 Address, Subnet Mask, IPv6, Link Local, Default Gateway и DNS.\n\nДля автоматического получения адреса выберите DHCP. Для статического режима заполните IPv4, маску, шлюз и DNS вручную.",
+        "contexts": [
+          "pc.config.interface"
+        ]
+      },
+      {
+        "heading": "Desktop",
+        "body": "На рабочем столе доступны IP Configuration, Command Prompt, Web Browser, Email и Configure Mail.\n\nIP Configuration дублирует настройки интерфейса и удобен для быстрой проверки адреса.",
+        "contexts": [
+          "pc.device.desktop"
+        ]
+      },
+      {
+        "heading": "Типичные ошибки",
+        "body": "• Не установлен сетевой модуль — нет интерфейса в Config.\n\n• Указан адрес из другой подсети — ping не проходит.\n\n• Не заполнен шлюз — нет связи с другой сетью.\n\n• Неверный DNS — имя не открывается, хотя IP работает.",
+        "contexts": [
+          "pc.config.interface"
+        ]
+      }
+    ],
+    "related": [
+      "device_pc",
+      "settings_interface_page",
+      "app_ip_configuration",
+      "network_ip"
+    ],
+    "contexts": [
+      "settings_pc"
+    ]
+  },
+  {
+    "id": "settings_laptop",
+    "title": "Настройки ноутбука",
+    "tags": [
+      "laptop",
+      "ноутбук",
+      "настройки",
+      "wireless0",
+      "fastethernet0",
+      "wpc300n",
+      "wifi"
+    ],
+    "device_types": [],
+    "summary": "Physical, Wireless0, FastEthernet0 и переключение между проводной и Wi-Fi сетью.",
+    "sections": [
+      {
+        "heading": "Physical",
+        "body": "Ноутбук имеет сменные модули. Для Wi-Fi установите WPC300N, для проводной сети — Ethernet-модуль. Модули меняются только при выключенном питании.",
+        "contexts": [
+          "laptop.device.physical"
+        ]
+      },
+      {
+        "heading": "Config → Wireless0",
+        "body": "На странице Wireless0 задаются SSID, аутентификация, шифрование, пароль и IPv4. SSID и пароль должны совпадать с точкой доступа.\n\nЕсли включён DHCP, ноутбук запросит адрес у DHCP-сервера после подключения к Wi-Fi.",
+        "contexts": [
+          "laptop.config.wireless"
+        ]
+      },
+      {
+        "heading": "Config → FastEthernet0",
+        "body": "Проводной интерфейс настраивается так же, как у PC: Port Status, скорость, дуплекс, IPv4, маска, шлюз и DNS.\n\nЕсли подключены оба интерфейса, выбирайте адрес и маршрут так, чтобы не было конфликта подсетей.",
+        "contexts": [
+          "laptop.config.interface"
+        ]
+      },
+      {
+        "heading": "Desktop",
+        "body": "Рабочий стол ноутбука повторяет набор приложений PC. Через Command Prompt можно проверить, какой адрес получен и доступен ли шлюз.",
+        "contexts": [
+          "laptop.device.desktop"
+        ]
+      }
+    ],
+    "related": [
+      "device_laptop",
+      "settings_wireless_page",
+      "network_wifi",
+      "device_ap"
+    ],
+    "contexts": [
+      "settings_laptop"
+    ]
+  },
+  {
+    "id": "settings_tablet",
+    "title": "Настройки планшета",
+    "tags": [
+      "tablet",
+      "планшет",
+      "настройки",
+      "wireless0",
+      "cell1",
+      "3g",
+      "4g",
+      "bluetooth"
+    ],
+    "device_types": [],
+    "summary": "Wireless0, сотовый интерфейс Cell1 и Bluetooth.",
+    "sections": [
+      {
+        "heading": "Config → Wireless0",
+        "body": "Планшет подключается к точке доступа по SSID. Укажите те же параметры безопасности, что и на точке доступа.\n\nПосле подключения можно получить адрес по DHCP или задать статический IPv4.",
+        "contexts": [
+          "tablet.config.wireless"
+        ]
+      },
+      {
+        "heading": "Config → Cell1",
+        "body": "Сотовый интерфейс получает адрес от провайдера. В отличие от Ethernet, здесь нет переключателя Static/DHCP: кнопки Refresh перечитывают результат модели DHCP.\n\nПровайдер и параметры IPv4/IPv6 отображаются на странице. Для учебных заданий сотовый интерфейс обычно не используется.",
+        "contexts": [
+          "tablet.config.cellular"
+        ]
+      },
+      {
+        "heading": "Bluetooth",
+        "body": "Bluetooth — локальный интерфейс для соединения с периферией. В сетевых заданиях он не заменяет Wi-Fi и не участвует в IP-маршрутизации.",
+        "contexts": [
+          "tablet.config.settings"
+        ]
+      },
+      {
+        "heading": "Desktop",
+        "body": "На планшете доступны те же приложения, что и на PC. Плитки крупнее, но логика окон и настроек сохраняется.",
+        "contexts": [
+          "tablet.device.desktop"
+        ]
+      }
+    ],
+    "related": [
+      "device_tablet",
+      "settings_wireless_page",
+      "settings_cellular_page",
+      "app_desktop"
+    ],
+    "contexts": [
+      "settings_tablet"
+    ]
+  },
+  {
+    "id": "settings_switch",
+    "title": "Настройки коммутатора",
+    "tags": [
+      "switch",
+      "коммутатор",
+      "настройки",
+      "порты",
+      "cli",
+      "global settings"
+    ],
+    "device_types": [],
+    "summary": "Global Settings, порты, скорость, дуплекс и консоль CLI.",
+    "sections": [
+      {
+        "heading": "Global Settings",
+        "body": "Глобальные настройки коммутатора включают имя устройства и общие параметры. Коммутатор не требует IP-адреса для коммутации кадров.\n\nIP-адрес может понадобиться только для управления, если это предусмотрено сценарием.",
+        "contexts": [
+          "switch.config.settings"
+        ]
+      },
+      {
+        "heading": "Интерфейсы",
+        "body": "Каждый порт имеет страницу с состоянием, скоростью и дуплексом. Отключённый порт не передаёт трафик.\n\nСкорость и дуплекс должны быть совместимы с подключённым устройством. Режим Auto обычно подходит для учебных заданий.",
+        "contexts": [
+          "switch.config.interface"
+        ]
+      },
+      {
+        "heading": "CLI",
+        "body": "На вкладке CLI отображается консоль загрузки и команды коммутатора. Через консоль можно увидеть состояние портов и служебные сообщения.\n\nCLI не заменяет настройку через Config, но помогает диагностировать загрузку и ошибки.",
+        "contexts": [
+          "switch.device.cli"
+        ]
+      },
+      {
+        "heading": "Physical",
+        "body": "Порты появляются после установки Ethernet-модулей. Перед заменой модуля выключите коммутатор и дождитесь завершения загрузки после включения.",
+        "contexts": [
+          "switch.device.physical"
+        ]
+      }
+    ],
+    "related": [
+      "device_switch",
+      "settings_interface_page",
+      "network_switching",
+      "modules_catalog"
+    ],
+    "contexts": [
+      "settings_switch"
+    ]
+  },
+  {
+    "id": "settings_hub",
+    "title": "Настройки хаба",
+    "tags": [
+      "hub",
+      "хаб",
+      "настройки",
+      "порты",
+      "global settings"
+    ],
+    "device_types": [],
+    "summary": "Глобальные параметры и порты простого концентратора.",
+    "sections": [
+      {
+        "heading": "Global Settings",
+        "body": "У хаба нет IP-адреса и маршрутизации. Доступны только общие сведения и имя устройства.\n\nХаб не выполняет DHCP, DNS или коммутацию по MAC-адресам.",
+        "contexts": [
+          "hub.config.settings"
+        ]
+      },
+      {
+        "heading": "Порты",
+        "body": "Порты появляются после установки модулей. Подключение выполняется прямым кабелем к клиентам или коммутатору.\n\nЕсли порт не активен, проверьте питание хаба и кабель.",
+        "contexts": [
+          "hub.device.physical"
+        ]
+      },
+      {
+        "heading": "Ограничения",
+        "body": "Хаб не разделяет широковещательные домены и не принимает решений о пересылке. В заданиях он используется как простой повторитель.",
+        "contexts": [
+          "hub.config.settings"
+        ]
+      }
+    ],
+    "related": [
+      "device_hub",
+      "device_switch",
+      "cables",
+      "network_switching"
+    ],
+    "contexts": [
+      "settings_hub"
+    ]
+  },
+  {
+    "id": "settings_router",
+    "title": "Настройки маршрутизатора",
+    "tags": [
+      "router",
+      "маршрутизатор",
+      "настройки",
+      "static",
+      "rip",
+      "serial",
+      "cli",
+      "algorithm"
+    ],
+    "device_types": [],
+    "summary": "Global Settings, интерфейсы, статические маршруты, RIP, Algorithm Settings и CLI.",
+    "sections": [
+      {
+        "heading": "Global Settings",
+        "body": "Глобальные настройки содержат имя маршрутизатора и общие параметры. Имя отображается в заданиях и консоли.\n\nIP-адреса назначаются интерфейсам, а не всему маршрутизатору.",
+        "contexts": [
+          "router.config.settings"
+        ]
+      },
+      {
+        "heading": "Интерфейсы",
+        "body": "Каждый интерфейс имеет собственную подсеть. Ethernet и FastEthernet используются для локальных сетей, Serial — для соединения маршрутизаторов.\n\nСостояние порта должно быть включено. Если интерфейс выключен, connected-маршрут не появится.",
+        "contexts": [
+          "router.config.interface"
+        ]
+      },
+      {
+        "heading": "Static Routes",
+        "body": "Укажите сеть назначения, маску и next hop — адрес следующего маршрутизатора в подключённой сети.\n\nСтатический маршрут не появляется автоматически: его нужно добавить и применить. Для обратного трафика маршрут нужен на противоположной стороне.",
+        "contexts": [
+          "router.config.router_static"
+        ]
+      },
+      {
+        "heading": "RIP",
+        "body": "Включите RIP и добавьте connected-сети, которые маршрутизатор должен анонсировать. Соседние маршрутизаторы обменяются маршрутами.\n\nRIP использует метрику по числу переходов. Сеть с большим числом хопов может быть менее предпочтительной.",
+        "contexts": [
+          "router.config.router_rip"
+        ]
+      },
+      {
+        "heading": "Algorithm Settings",
+        "body": "Страница управляет таймерами Update, Invalid, Holddown и Flush. Значения влияют на скорость обнаружения изменений и сходимость RIP.\n\nДля учебных заданий обычно достаточно значений по умолчанию.",
+        "contexts": [
+          "router.config.router_algorithm"
+        ]
+      },
+      {
+        "heading": "CLI",
+        "body": "На вкладке CLI отображается консоль маршрутизатора: загрузка, сообщения интерфейсов и команды. CLI помогает проверить, поднялись ли интерфейсы и применились ли маршруты.",
+        "contexts": [
+          "router.device.cli"
+        ]
+      }
+    ],
+    "related": [
+      "device_router",
+      "network_routing",
+      "network_static",
+      "network_rip",
+      "settings_interface_page"
+    ],
+    "contexts": [
+      "settings_router"
+    ]
+  },
+  {
+    "id": "settings_ap",
+    "title": "Настройки точки доступа",
+    "tags": [
+      "access point",
+      "точка доступа",
+      "ap",
+      "настройки",
+      "port 0",
+      "port 1",
+      "ssid",
+      "wpa2"
+    ],
+    "device_types": [],
+    "summary": "Global Settings, проводной Port 0 и беспроводной Port 1.",
+    "sections": [
+      {
+        "heading": "Global Settings",
+        "body": "Глобальные настройки задают имя точки доступа и общие параметры. Имя помогает отличать точки доступа в заданиях.",
+        "contexts": [
+          "ap.config.settings"
+        ]
+      },
+      {
+        "heading": "Port 0",
+        "body": "Проводной uplink настраивается как Ethernet-интерфейс: Port Status, скорость, дуплекс и IPv4. Через этот порт точка доступа подключается к коммутатору.\n\nЕсли точка доступа получает адрес автоматически, включите DHCP.",
+        "contexts": [
+          "ap.config.interface"
+        ]
+      },
+      {
+        "heading": "Port 1 — беспроводной интерфейс",
+        "body": "Задайте SSID, канал, зону покрытия, аутентификацию и шифрование. Для WPA2-PSK выберите AES и укажите пароль.\n\nКлиент должен использовать тот же SSID и пароль. После подключения он сможет получить адрес по DHCP.",
+        "contexts": [
+          "ap.config.wireless"
+        ]
+      },
+      {
+        "heading": "Physical",
+        "body": "Питание и модули точки доступа. Для беспроводной работы используется встроенный беспроводной интерфейс; для uplink — Ethernet-порт.",
+        "contexts": [
+          "ap.device.physical"
+        ]
+      }
+    ],
+    "related": [
+      "device_ap",
+      "settings_wireless_page",
+      "network_wifi",
+      "services_dhcp"
+    ],
+    "contexts": [
+      "settings_ap"
+    ]
+  },
+  {
+    "id": "settings_server",
+    "title": "Настройки сервера",
+    "tags": [
+      "server",
+      "сервер",
+      "настройки",
+      "services",
+      "config",
+      "desktop",
+      "static ip"
+    ],
+    "device_types": [],
+    "summary": "Physical, Config, Services и Desktop сервера.",
+    "sections": [
+      {
+        "heading": "Physical",
+        "body": "Сервер имеет слоты для сетевых модулей и питание. Для проводной сети установите Ethernet-модуль. Перед заменой модуля выключите сервер.",
+        "contexts": [
+          "server.device.physical"
+        ]
+      },
+      {
+        "heading": "Config",
+        "body": "Настройте интерфейс сервера. Для сервера удобен статический IP-адрес, чтобы клиенты и DNS-записи не зависели от смены адреса.\n\nЕсли сервер должен быть доступен из другой подсети, укажите шлюз.",
+        "contexts": [
+          "server.config.interface"
+        ]
+      },
+      {
+        "heading": "Services",
+        "body": "Вкладка Services содержит HTTP, DHCP, DNS и EMAIL. Каждая служба включается отдельно и имеет собственные параметры.\n\nСлужба не работает, если сервер выключен или клиент не может до него добраться.",
+        "contexts": [
+          "server.device.services"
+        ]
+      },
+      {
+        "heading": "Desktop",
+        "body": "На сервере доступен рабочий стол с приложениями. Через Command Prompt можно проверить связь, через Email — работу почты.",
+        "contexts": [
+          "server.device.desktop"
+        ]
+      }
+    ],
+    "related": [
+      "device_server",
+      "services_overview",
+      "services_http",
+      "services_dhcp",
+      "services_dns",
+      "services_email"
+    ],
+    "contexts": [
+      "settings_server"
+    ]
+  },
+  {
+    "id": "settings_printer",
+    "title": "Настройки принтера",
+    "tags": [
+      "printer",
+      "принтер",
+      "настройки",
+      "ethernet",
+      "wi-fi",
+      "dhcp",
+      "static"
+    ],
+    "device_types": [],
+    "summary": "Physical, сетевой интерфейс, статический адрес и DHCP.",
+    "sections": [
+      {
+        "heading": "Physical",
+        "body": "У принтера есть питание и слоты для сетевых модулей. Установите Ethernet-модуль для проводной сети или беспроводной адаптер для Wi-Fi.",
+        "contexts": [
+          "printer.device.physical"
+        ]
+      },
+      {
+        "heading": "Config",
+        "body": "Настройте интерфейс: Port Status, IPv4, маску, шлюз и DNS. Можно выбрать статический адрес или DHCP.\n\nСтатический адрес удобен, если принтер должен быть доступен по постоянному имени.",
+        "contexts": [
+          "printer.config.interface"
+        ]
+      },
+      {
+        "heading": "Проверка",
+        "body": "После настройки убедитесь, что принтер включён и соединён с сетью. Если принтер должен разрешаться по имени, добавьте DNS-запись на сервере.",
+        "contexts": [
+          "printer.config.settings"
+        ]
+      }
+    ],
+    "related": [
+      "device_printer",
+      "network_ip",
+      "services_dns",
+      "network_troubleshooting"
+    ],
+    "contexts": [
+      "settings_printer"
+    ]
+  },
+  {
+    "id": "settings_interface_page",
+    "title": "Страница сетевого интерфейса",
+    "tags": [
+      "интерфейс",
+      "порт",
+      "ipv4",
+      "ipv6",
+      "mac",
+      "duplex",
+      "bandwidth",
+      "dhcp",
+      "шлюз"
+    ],
+    "device_types": [],
+    "summary": "Поля Port Status, Bandwidth, Duplex, MAC, IPv4, IPv6 и шлюз.",
+    "sections": [
+      {
+        "heading": "Port Status",
+        "body": "Включает или выключает интерфейс. Выключенный порт не передаёт трафик, даже если адрес настроен.\n\nЕсли порт выключен, connected-маршрут на маршрутизаторе не появится.",
+        "contexts": [
+          "config.interface.port"
+        ]
+      },
+      {
+        "heading": "Bandwidth",
+        "body": "Задаёт скорость интерфейса: 10, 100, 1000 Мбит/с или Auto. В учебных заданиях обычно используется Auto.\n\nСкорость должна поддерживаться модулем и быть совместима с противоположной стороной.",
+        "contexts": [
+          "config.interface.bandwidth"
+        ]
+      },
+      {
+        "heading": "Duplex",
+        "body": "Half, Full или Auto. Full duplex позволяет передавать данные в обе стороны одновременно. Несовпадение режимов может привести к ошибкам и потере пакетов.\n\nДля большинства заданий используйте Auto.",
+        "contexts": [
+          "config.interface.duplex"
+        ]
+      },
+      {
+        "heading": "MAC Address",
+        "body": "Аппаратный адрес интерфейса. Используется на канальном уровне и не должен совпадать у разных устройств.\n\nMAC-адрес обычно не требуется менять в заданиях.",
+        "contexts": [
+          "config.interface.mac"
+        ]
+      },
+      {
+        "heading": "IPv4 Address и Subnet Mask",
+        "body": "IPv4 — уникальный адрес в подсети. Маска определяет, какие адреса находятся в той же сети.\n\nДля /24 используйте маску 255.255.255.0. Адрес должен быть в той же подсети, что и шлюз, если шлюз используется.",
+        "contexts": [
+          "config.interface.ipv4"
+        ]
+      },
+      {
+        "heading": "DHCP",
+        "body": "В режиме DHCP клиент запрашивает адрес, маску, шлюз и DNS у DHCP-сервера. Адрес появляется после успешного запроса.\n\nЕсли DHCP не настроен, клиент может остаться без адреса. В этом случае задайте статический адрес вручную.",
+        "contexts": [
+          "config.interface.ipv4"
+        ]
+      },
+      {
+        "heading": "IPv6 и Link Local",
+        "body": "IPv6-адрес можно задать автоматически или статически. Link Local создаётся автоматически и используется в пределах локального сегмента.\n\nДля большинства заданий курса достаточно IPv4.",
+        "contexts": [
+          "config.interface.ipv6"
+        ]
+      },
+      {
+        "heading": "Default Gateway и DNS",
+        "body": "Шлюз — адрес маршрутизатора, через который отправляется трафик в другие подсети. DNS — адрес сервера, который преобразует имена в IP.\n\nБез шлюза не будет связи с другой сетью, без DNS — не будут открываться имена.",
+        "contexts": [
+          "config.interface.ipv4"
+        ]
+      }
+    ],
+    "related": [
+      "settings_config_overview",
+      "network_ip",
+      "network_dns",
+      "network_gateway"
+    ],
+    "contexts": [
+      "config.interface"
+    ]
+  },
+  {
+    "id": "settings_wireless_page",
+    "title": "Страница беспроводного интерфейса",
+    "tags": [
+      "wi-fi",
+      "wireless",
+      "ssid",
+      "wpa2",
+      "wep",
+      "aes",
+      "psk",
+      "eap",
+      "passphrase"
+    ],
+    "device_types": [],
+    "summary": "SSID, аутентификация, шифрование, пароль и IP-параметры Wi-Fi.",
+    "sections": [
+      {
+        "heading": "SSID",
+        "body": "Имя беспроводной сети. Клиент видит сети по SSID и подключается к выбранному имени.\n\nSSID на клиенте и точке доступа должен совпадать с учётом регистра.",
+        "contexts": [
+          "config.wireless.ssid"
+        ]
+      },
+      {
+        "heading": "Authentication",
+        "body": "Режим проверки подлинности: Disabled, WEP, WPA-PSK, WPA2-PSK, WPA-Enterprise, WPA2-Enterprise.\n\nДля домашних и учебных сетей чаще используется WPA2-PSK. Enterprise требует RADIUS-сервер, которого в базовых заданиях нет.",
+        "contexts": [
+          "config.wireless.auth"
+        ]
+      },
+      {
+        "heading": "Encryption",
+        "body": "Алгоритм шифрования: TKIP или AES. Для WPA2 рекомендуется AES.\n\nКлиент и точка доступа должны использовать совместимые режимы, иначе подключение не состоится.",
+        "contexts": [
+          "config.wireless.encryption"
+        ]
+      },
+      {
+        "heading": "Passphrase",
+        "body": "Пароль WPA-PSK/WPA2-PSK. Он должен совпадать на клиенте и точке доступа.\n\nДля WEP используется ключ WEP, а не пароль WPA. Не смешивайте режимы.",
+        "contexts": [
+          "config.wireless.psk"
+        ]
+      },
+      {
+        "heading": "IPv4 и DHCP",
+        "body": "После подключения к Wi-Fi клиент может получить адрес по DHCP или использовать статический IPv4.\n\nЕсли адрес не появляется, проверьте SSID, пароль, безопасность и доступность DHCP-сервера.",
+        "contexts": [
+          "config.wireless.ipv4"
+        ]
+      }
+    ],
+    "related": [
+      "network_wifi",
+      "settings_ap",
+      "settings_laptop",
+      "settings_tablet",
+      "services_dhcp"
+    ],
+    "contexts": [
+      "config.wireless"
+    ]
+  },
+  {
+    "id": "settings_cellular_page",
+    "title": "Сотовый интерфейс Cell1",
+    "tags": [
+      "cell1",
+      "3g",
+      "4g",
+      "cellular",
+      "провайдер",
+      "dhcp",
+      "ipv4",
+      "ipv6"
+    ],
+    "device_types": [],
+    "summary": "Провайдер, автоматическое получение адреса и кнопки Refresh.",
+    "sections": [
+      {
+        "heading": "Назначение",
+        "body": "Сотовый интерфейс имитирует подключение через мобильного провайдера. Адрес выдаётся автоматически, поэтому переключателя Static/DHCP здесь нет.\n\nКнопки Refresh перечитывают результат модели DHCP.",
+        "contexts": [
+          "config.cellular"
+        ]
+      },
+      {
+        "heading": "Провайдер",
+        "body": "Поле Provider показывает имя сотового провайдера. Оно зависит от настроек уровня и не влияет на IP-маршрутизацию напрямую.",
+        "contexts": [
+          "config.cellular"
+        ]
+      },
+      {
+        "heading": "IPv4 и IPv6",
+        "body": "На странице отображаются выданные адреса, маска и шлюз. IPv6 может быть получен автоматически.\n\nЕсли адрес не появился, нажмите Refresh и убедитесь, что интерфейс включён.",
+        "contexts": [
+          "config.cellular"
+        ]
+      }
+    ],
+    "related": [
+      "settings_tablet",
+      "network_ip",
+      "network_dhcp"
+    ],
+    "contexts": [
+      "config.cellular"
+    ]
+  },
+  {
+    "id": "settings_modem_page",
+    "title": "Модемный интерфейс Modem0",
+    "tags": [
+      "modem",
+      "modem0",
+      "интерфейс",
+      "ipv4",
+      "ipv6",
+      "dhcp"
+    ],
+    "device_types": [],
+    "summary": "Порт, дуплекс, IPv4/IPv6 и автоматическое получение адреса.",
+    "sections": [
+      {
+        "heading": "Назначение",
+        "body": "Modem0 — интерфейс модемного подключения. Он используется в сценариях, где устройство получает адрес от провайдера или модемного пула.",
+        "contexts": [
+          "config.modem"
+        ]
+      },
+      {
+        "heading": "Параметры",
+        "body": "Доступны Port Status, Bandwidth, Duplex, IPv4, маска, IPv6 и режим автоматического получения. Для IPv6 можно выбрать Automatic или Static.",
+        "contexts": [
+          "config.modem"
+        ]
+      },
+      {
+        "heading": "Проверка",
+        "body": "После включения интерфейса проверьте, появился ли адрес. Если адрес не выдан, убедитесь, что порт включён и внешняя сторона доступна.",
+        "contexts": [
+          "config.modem"
+        ]
+      }
+    ],
+    "related": [
+      "settings_interface_page",
+      "network_ip",
+      "network_ipv6"
+    ],
+    "contexts": [
+      "config.modem"
+    ]
+  }
+]

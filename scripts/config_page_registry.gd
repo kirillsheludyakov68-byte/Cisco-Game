@@ -17,6 +17,10 @@ const MODULE_PAGES := {
 	"PT-SWITCH-NM-1CE": preload("res://scenes/SwitchInterfaceConfigPage.tscn"),
 	"PT-SWITCH-NM-1CFE": preload("res://scenes/SwitchInterfaceConfigPage.tscn"),
 	"PT-SWITCH-NM-1FGE": preload("res://scenes/SwitchInterfaceConfigPage.tscn"),
+	"PT-ROUTER-NM-1CE": preload("res://scenes/RouterInterfaceConfigPage.tscn"),
+	"PT-ROUTER-NM-1CFE": preload("res://scenes/RouterInterfaceConfigPage.tscn"),
+	"PT-ROUTER-NM-1FGE": preload("res://scenes/RouterInterfaceConfigPage.tscn"),
+	"PT-ROUTER-NM-1S": preload("res://scenes/RouterInterfaceConfigPage.tscn"),
 }
 
 const BUILTIN_PAGE := preload("res://scenes/InterfaceSettingsPage.tscn")

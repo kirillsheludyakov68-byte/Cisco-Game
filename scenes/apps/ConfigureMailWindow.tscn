@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/apps/configure_mail_window.gd" id="1_configure_mail"]
+
+[node name="ConfigureMailWindow" type="ScrollContainer"]
+custom_minimum_size = Vector2(560, 460)
+horizontal_scroll_mode = 0
+script = ExtResource("1_configure_mail")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10

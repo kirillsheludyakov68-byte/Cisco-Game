@@ -26,6 +26,12 @@ func _ready() -> void:
 	_register_button(NetworkSimulator.CableType.CROSSOVER, $PanelContainer/HBoxContainer/ButtonCrossover)
 	_register_button(NetworkSimulator.CableType.WIRELESS, $PanelContainer/HBoxContainer/ButtonWireless)
 	_register_button(NetworkSimulator.CableType.FIBER, $PanelContainer/HBoxContainer/ButtonFiber)
+	ContextHelp.attach_to_row(
+		$PanelContainer/HBoxContainer as HBoxContainer,
+		"level.cables",
+		"",
+		"Справка по кабелям и соединениям"
+	)
 	_clear_cable_cursor()
 
 	# Создаём временную линию, но скрываем её
@@ -132,6 +138,10 @@ func handle_device_click(device: Device) -> void:
 
 	if selected_cable == -1:
 		# Кабель не выбран — открываем окно настроек устройства.
+		# Для временно заблокированных устройств (роутеров) окно не открываем,
+		# но в режиме кабеля они остаются доступны как endpoint.
+		if device.config_locked:
+			return
 		_open_device_window(device)
 		return
 

@@ -4,12 +4,6 @@ const MAIN_MENU_SCENE := "res://scenes/MainMenu.tscn"
 const ICON_LOCK := preload("res://assets/menu/icon_lock.svg")
 const ICON_HELP := preload("res://assets/menu/icon_help.svg")
 
-const LEVEL_COUNT := 15
-const LEVEL_SCENES := {
-	1: "res://scenes/level_1.tscn",
-	2: "res://scenes/level_2.tscn",
-}
-
 const TILE_SIZE := Vector2(132.0, 132.0)
 const TILE_SEPARATION := 18
 
@@ -92,35 +86,50 @@ func _build_ui() -> void:
 	content.add_child(grid_center)
 
 	var grid := GridContainer.new()
-	grid.columns = 5
+	grid.name = "LevelGrid"
+	grid.columns = LevelCatalog.COLUMNS
 	grid.add_theme_constant_override("h_separation", TILE_SEPARATION)
 	grid.add_theme_constant_override("v_separation", TILE_SEPARATION)
 	grid_center.add_child(grid)
 
-	for level_number in range(1, LEVEL_COUNT + 1):
+	for level_number in range(1, LevelCatalog.LEVEL_COUNT + 1):
 		grid.add_child(_make_level_tile(level_number))
 
 
 func _make_level_tile(level_number: int) -> Button:
-	var scene_path := str(LEVEL_SCENES.get(level_number, ""))
+	var scene_path := LevelCatalog.get_scene_path(level_number)
 	var unlocked := not scene_path.is_empty()
+	var difficulty := LevelCatalog.get_difficulty(level_number)
 
 	var button := Button.new()
 	button.custom_minimum_size = TILE_SIZE
-	MenuStyles.apply_level_tile(button, unlocked)
+	button.set_meta("level_slot", level_number)
+	button.set_meta("level_difficulty", difficulty)
+	MenuStyles.apply_level_tile(button, unlocked, difficulty)
 
 	if not unlocked:
 		button.icon = ICON_LOCK
 		button.expand_icon = true
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.disabled = true
-		button.tooltip_text = "Уровень %d — скоро" % level_number
+		button.tooltip_text = "Уровень %d — %s. Скоро" % [
+			level_number,
+			LevelCatalog.get_difficulty_title(level_number),
+		]
 		return button
 
+	button.set_meta("level_id", LevelCatalog.get_level_id(level_number))
 	button.text = str(level_number)
+	button.tooltip_text = "Уровень %d — %s. %s" % [
+		level_number,
+		LevelCatalog.get_difficulty_title(level_number),
+		LevelCatalog.get_level_title(level_number),
+	]
 	button.pressed.connect(_on_level_pressed.bind(level_number))
 
-	var result := ProgressManager.get_level_result(str(level_number))
+	var result := ProgressManager.get_level_result(
+		LevelCatalog.get_level_id(level_number)
+	)
 	if bool(result.get("completed", false)):
 		_add_completed_mark(button)
 		_add_best_score(button, int(result.get("best_score", 0)))
@@ -161,14 +170,14 @@ func _add_best_score(button: Button, best_score: int) -> void:
 
 
 func _on_level_pressed(level_number: int) -> void:
-	var scene_path := str(LEVEL_SCENES.get(level_number, ""))
+	var scene_path := LevelCatalog.get_scene_path(level_number)
 	if scene_path.is_empty():
 		return
 	get_tree().change_scene_to_file(scene_path)
 
 
 func _on_help_pressed() -> void:
-	Handbook.open()
+	Handbook.open_context("level_select")
 
 
 func _on_back_pressed() -> void:

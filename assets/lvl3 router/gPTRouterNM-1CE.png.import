@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ddb0a4jwffs1w"
-path="res://.godot/imported/Printer_on.png-f16176211acc635b55a0b9fa1e41a8f9.ctex"
+uid="uid://b0v6lge07502n"
+path="res://.godot/imported/gPTRouterNM-1CE.png-30f7f261eb78fffb3a9f26a807021c2f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/devices/Printer_on.png"
-dest_files=["res://.godot/imported/Printer_on.png-f16176211acc635b55a0b9fa1e41a8f9.ctex"]
+source_file="res://assets/lvl3 router/gPTRouterNM-1CE.png"
+dest_files=["res://.godot/imported/gPTRouterNM-1CE.png-30f7f261eb78fffb3a9f26a807021c2f.ctex"]
 
 [params]
 

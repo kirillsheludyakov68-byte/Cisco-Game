@@ -172,7 +172,7 @@ func _print_help() -> void:
 	_append_line("  ping <IPv4|имя>      — проверка доступности по топологии")
 	_append_line("  cls | clear          — очистить экран")
 	_append_line("")
-	_append_line("Ping не эмулирует ICMP, ARP и маршрутизацию.")
+	_append_line("Ping отправляет 5 ICMP Echo Request, учитывает ARP и обратный маршрут.")
 
 
 func _print_ipconfig() -> void:
@@ -252,34 +252,32 @@ func _run_ping(args: PackedStringArray) -> void:
 		address_suffix = " [%s]" % resolved_address
 	_append_line("Pinging %s%s with 32 bytes of data:" % [target, address_suffix])
 
-	var route: Dictionary = simulator.calculate_ping_route(device, resolved_address)
-	print("[Ping] Маршрут: %s" % _route_debug_text(route))
+	var simulation: Dictionary
+	if simulator.has_method("simulate_ping"):
+		simulation = simulator.simulate_ping(device, resolved_address)
+	else:
+		simulation = _legacy_ping_simulation(
+			simulator.calculate_ping_route(device, resolved_address)
+		)
+	print("[Ping] Прямой маршрут: %s" % _route_debug_text(simulation.get("forward_route", {})))
+	print("[Ping] Обратный маршрут: %s" % _route_debug_text(simulation.get("reply_route", {})))
 
 	# Прячем все открытые окна устройств, но не главное окно игры.
 	var hidden_windows := _hide_open_device_windows()
-	var animator := _spawn_packet_animator(route)
+	var animator := _spawn_ping_animator(simulation)
 
-	var success := bool(route.get("success", false))
-	var error_msg := str(route.get("error_msg", ""))
+	var success := bool(simulation.get("success", false))
 	var cancelled := false
 	if animator != null:
 		var signal_args = await animator.packet_finished
 		if signal_args is Array:
-			if signal_args.size() > 0:
-				success = bool(signal_args[0])
-			if signal_args.size() > 1:
-				error_msg = str(signal_args[1])
 			if signal_args.size() > 2:
 				cancelled = bool(signal_args[2])
 
 	if cancelled:
 		_append_line("[Прервано] Проверка ping остановлена.")
-	elif success:
-		_append_line("Reply from %s: bytes=32 time=1ms TTL=128" % resolved_address)
 	else:
-		_append_line(_ping_failure_line(error_msg))
-		if not error_msg.is_empty():
-			_append_line("[Ошибка] " + error_msg)
+		_append_ping_report(simulation, resolved_address)
 	_append_line("")
 
 	# Даём игроку увидеть результат анимации. При отмене по ESC
@@ -335,7 +333,7 @@ func _restore_device_windows(windows: Array[Window]) -> void:
 		prompt_window.grab_focus()
 
 
-func _spawn_packet_animator(route: Dictionary) -> Node:
+func _spawn_ping_animator(simulation: Dictionary) -> Node:
 	var host := get_tree().current_scene
 	if host == null:
 		host = get_tree().root
@@ -343,8 +341,58 @@ func _spawn_packet_animator(route: Dictionary) -> Node:
 		return null
 	var animator := PACKET_ANIMATOR_SCRIPT.new() as Node
 	host.add_child(animator)
-	animator.play(route)
+	if animator.has_method("play_ping"):
+		animator.play_ping(simulation)
+	else:
+		animator.play(simulation.get("forward_route", {}))
 	return animator
+
+
+func _append_ping_report(simulation: Dictionary, address: String) -> void:
+	var count := int(simulation.get("count", 1))
+	var received := int(simulation.get("received", 0))
+	var lost := int(simulation.get("lost", count - received))
+	var forward_route: Dictionary = simulation.get("forward_route", {})
+	_append_line(str(simulation.get("summary", ".")))
+	if received > 0:
+		_append_line("Reply from %s: bytes=32 time=%dms TTL=%d" % [
+			address,
+			int(simulation.get("rtt_ms", 1)),
+			int(simulation.get("ttl", 128)),
+		])
+	elif not bool(forward_route.get("success", false)):
+		_append_line(_ping_failure_line(str(simulation.get("error_msg", ""))))
+	else:
+		_append_line("Request timed out")
+	_append_line("")
+	_append_line("Ping statistics for %s:" % address)
+	_append_line("    Packets: Sent = %d, Received = %d, Lost = %d (%d%% loss)" % [
+		count,
+		received,
+		lost,
+		int(round(100.0 * float(lost) / float(maxi(count, 1)))),
+	])
+	if bool(simulation.get("arp_miss", false)):
+		_append_line("[ARP] Первый запрос потерян: MAC-адрес следующего узла ещё не был изучен.")
+	if received == 0 and not str(simulation.get("error_msg", "")).is_empty():
+		_append_line("[Ошибка] " + str(simulation.get("error_msg", "")))
+
+
+func _legacy_ping_simulation(route: Dictionary) -> Dictionary:
+	var ok := bool(route.get("success", false))
+	return {
+		"success": ok,
+		"count": 1,
+		"received": 1 if ok else 0,
+		"lost": 0 if ok else 1,
+		"summary": "!" if ok else ".",
+		"forward_route": route,
+		"reply_route": {},
+		"ttl": 128,
+		"rtt_ms": 1,
+		"arp_miss": false,
+		"error_msg": str(route.get("error_msg", "")),
+	}
 
 
 func _route_debug_text(route: Dictionary) -> String:

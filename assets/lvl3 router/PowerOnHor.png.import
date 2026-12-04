@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dp71x8336xpuy"
-path="res://.godot/imported/Server_off.png-29f8bb0485e37739bd870ede452601e8.ctex"
+uid="uid://ccd60wiw2y43v"
+path="res://.godot/imported/PowerOnHor.png-df6f43607b4a0c24c920cd97075a81e8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/devices/Server_off.png"
-dest_files=["res://.godot/imported/Server_off.png-29f8bb0485e37739bd870ede452601e8.ctex"]
+source_file="res://assets/lvl3 router/PowerOnHor.png"
+dest_files=["res://.godot/imported/PowerOnHor.png-df6f43607b4a0c24c920cd97075a81e8.ctex"]
 
 [params]
 

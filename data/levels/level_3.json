@@ -1,0 +1,547 @@
+{
+  "id": 3,
+  "title": "Уровень 11. Сети A, B и C",
+  "description": "Настройте три локальные сети A, B и C: Wi-Fi, базовые службы и маршрутизаторы. Все устройства включены, необходимые модули уже установлены, а кабели между проводными устройствами проложены; подключить по Wi-Fi нужно только планшет и ноутбук. Настройте RIP между сетями, проверьте ping через маршрутизаторы и отправьте электронное письмо между устройствами разных сетей. На каждом маршрутизаторе установлены четыре модуля: FastEthernet0/0, Ethernet1/0, GigabitEthernet2/0 и Serial3/0.",
+  "hints": -1,
+  "empty_module_slots": true,
+  "reset_server_services": true,
+  "score": {
+    "base": 300,
+    "par_time": 1200,
+    "time_bonus": 150,
+    "hint_penalty": 5,
+    "min": 50
+  },
+  "devices": [
+    {
+      "id": "pc0",
+      "type": "PC",
+      "name": "PC0",
+      "position": [425, 160],
+      "power": true
+    },
+    {
+      "id": "server0",
+      "type": "Server",
+      "name": "Server0",
+      "position": [845, 160],
+      "power": true
+    },
+    {
+      "id": "ap0",
+      "type": "AccessPoint",
+      "name": "AP0",
+      "position": [520, 55],
+      "power": true
+    },
+    {
+      "id": "tablet0",
+      "type": "Tablet",
+      "name": "Tablet0",
+      "position": [760, 55],
+      "power": true
+    },
+    {
+      "id": "sw0",
+      "type": "Switch",
+      "name": "Switch0",
+      "position": [640, 160],
+      "power": true
+    },
+    {
+      "id": "router0",
+      "type": "Router",
+      "name": "Router0",
+      "position": [640, 380],
+      "power": true
+    },
+    {
+      "id": "pc1",
+      "type": "PC",
+      "name": "PC1",
+      "position": [1185, 405],
+      "power": true
+    },
+    {
+      "id": "server1",
+      "type": "Server",
+      "name": "Server1",
+      "position": [1000, 405],
+      "power": true
+    },
+    {
+      "id": "ap1",
+      "type": "AccessPoint",
+      "name": "AP1",
+      "position": [1000, 265],
+      "power": true
+    },
+    {
+      "id": "laptop0",
+      "type": "Laptop",
+      "name": "Laptop0",
+      "position": [1140, 265],
+      "power": true
+    },
+    {
+      "id": "sw1",
+      "type": "Switch",
+      "name": "Switch1",
+      "position": [1185, 595],
+      "power": true
+    },
+    {
+      "id": "router1",
+      "type": "Router",
+      "name": "Router1",
+      "position": [795, 590],
+      "power": true
+    },
+    {
+      "id": "pc2",
+      "type": "PC",
+      "name": "PC2",
+      "position": [95, 405],
+      "power": true
+    },
+    {
+      "id": "server2",
+      "type": "Server",
+      "name": "Server2",
+      "position": [270, 405],
+      "power": true
+    },
+    {
+      "id": "printer0",
+      "type": "Printer",
+      "name": "Printer0",
+      "position": [270, 265],
+      "power": true
+    },
+    {
+      "id": "sw2",
+      "type": "Switch",
+      "name": "Switch2",
+      "position": [95, 595],
+      "power": true
+    },
+    {
+      "id": "router2",
+      "type": "Router",
+      "name": "Router2",
+      "position": [435, 590],
+      "power": true
+    }
+  ],
+  "module_presets": {
+    "pc0": ["PT-HOST-NM-1CE"],
+    "server0": ["PT-HOST-NM-1CFE"],
+    "ap0": ["PT-REPEATER-NM-1CFE"],
+    "sw0": [
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE"
+    ],
+    "pc1": ["PT-HOST-NM-1CE"],
+    "server1": ["PT-HOST-NM-1CFE"],
+    "ap1": ["PT-REPEATER-NM-1CFE"],
+    "laptop0": ["WPC300N"],
+    "sw1": [
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE"
+    ],
+    "pc2": ["PT-HOST-NM-1CE"],
+    "server2": ["PT-HOST-NM-1CFE"],
+    "printer0": ["PT-HOST-NM-1CFE"],
+    "sw2": [
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE",
+      "PT-SWITCH-NM-1CFE"
+    ]
+  },
+  "connections": [
+    { "from": "router0", "to": "sw0", "cable": "straight" },
+    { "from": "sw0", "to": "server0", "cable": "straight" },
+    { "from": "sw0", "to": "pc0", "cable": "straight" },
+    { "from": "sw0", "to": "ap0", "cable": "straight" },
+    { "from": "router1", "to": "sw1", "cable": "straight" },
+    { "from": "sw1", "to": "server1", "cable": "straight" },
+    { "from": "sw1", "to": "pc1", "cable": "straight" },
+    { "from": "sw1", "to": "ap1", "cable": "straight" },
+    { "from": "router2", "to": "sw2", "cable": "straight" },
+    { "from": "sw2", "to": "server2", "cable": "straight" },
+    { "from": "sw2", "to": "pc2", "cable": "straight" },
+    { "from": "sw2", "to": "printer0", "cable": "straight" },
+    { "from": "router0", "to": "router1", "cable": "fiber" },
+    { "from": "router1", "to": "router2", "cable": "fiber" },
+    { "from": "router0", "to": "router2", "cable": "fiber" }
+  ],
+  "objectives": [
+    {
+      "id": "ip_router0_lan",
+      "type": "static_ip",
+      "device": "router0",
+      "interface": "FastEthernet0/0",
+      "ip": "83.16.0.1",
+      "mask": "255.255.255.0",
+      "text": "На Router0 задайте адрес 83.16.0.1/24 на интерфейсе FastEthernet0/0."
+    },
+    {
+      "id": "ip_router1_lan",
+      "type": "static_ip",
+      "device": "router1",
+      "interface": "FastEthernet0/0",
+      "ip": "195.16.13.1",
+      "mask": "255.255.255.0",
+      "text": "На Router1 задайте адрес 195.16.13.1/24 на интерфейсе FastEthernet0/0."
+    },
+    {
+      "id": "ip_router2_lan",
+      "type": "static_ip",
+      "device": "router2",
+      "interface": "FastEthernet0/0",
+      "ip": "12.163.1.1",
+      "mask": "255.255.255.0",
+      "text": "На Router2 задайте адрес 12.163.1.1/24 на интерфейсе FastEthernet0/0."
+    },
+    {
+      "id": "ip_router0_transit",
+      "type": "static_ip",
+      "device": "router0",
+      "interface": "GigabitEthernet2/0",
+      "ip": "10.0.0.1",
+      "mask": "255.255.255.0",
+      "text": "На Router0 задайте адрес 10.0.0.1/24 на GigabitEthernet2/0 (общая транзитная сеть D)."
+    },
+    {
+      "id": "ip_router1_transit",
+      "type": "static_ip",
+      "device": "router1",
+      "interface": "GigabitEthernet2/0",
+      "ip": "10.0.0.2",
+      "mask": "255.255.255.0",
+      "text": "На Router1 задайте адрес 10.0.0.2/24 на GigabitEthernet2/0 (общая транзитная сеть D)."
+    },
+    {
+      "id": "ip_router2_transit",
+      "type": "static_ip",
+      "device": "router2",
+      "interface": "GigabitEthernet2/0",
+      "ip": "10.0.0.3",
+      "mask": "255.255.255.0",
+      "text": "На Router2 задайте адрес 10.0.0.3/24 на GigabitEthernet2/0 (общая транзитная сеть D)."
+    },
+    {
+      "id": "rip_router0",
+      "type": "rip_config",
+      "device": "router0",
+      "networks": ["83.16.0.0", "10.0.0.0"],
+      "text": "На Router0 включите RIP и добавьте сети 83.16.0.0 и 10.0.0.0. Так Router0 узнает сети B и C."
+    },
+    {
+      "id": "rip_router1",
+      "type": "rip_config",
+      "device": "router1",
+      "networks": ["195.16.13.0", "10.0.0.0"],
+      "text": "На Router1 включите RIP и добавьте сети 195.16.13.0 и 10.0.0.0. Так Router1 узнает сети A и C."
+    },
+    {
+      "id": "rip_router2",
+      "type": "rip_config",
+      "device": "router2",
+      "networks": ["12.163.1.0", "10.0.0.0"],
+      "text": "На Router2 включите RIP и добавьте сети 12.163.1.0 и 10.0.0.0. Так Router2 узнает сети A и B."
+    },
+    {
+      "id": "wifi_ap0",
+      "type": "wireless_config",
+      "device": "ap0",
+      "interface": "Port 1",
+      "ssid": "OfficeA",
+      "auth": "wpa2_psk",
+      "encryption": "aes",
+      "password": "Cisco12345",
+      "text": "На AP0 включите Wi-Fi: SSID OfficeA, WPA2-PSK/AES, пароль Cisco12345."
+    },
+    {
+      "id": "wifi_tablet0",
+      "type": "wireless_config",
+      "device": "tablet0",
+      "interface": "Wireless0",
+      "ssid": "OfficeA",
+      "auth": "wpa2_psk",
+      "encryption": "aes",
+      "password": "Cisco12345",
+      "text": "Настройте Tablet0: SSID OfficeA, WPA2-PSK/AES, пароль Cisco12345."
+    },
+    {
+      "id": "wifi_link_a",
+      "type": "connection",
+      "from": "ap0",
+      "to": "tablet0",
+      "cable": "wireless",
+      "interface_kind": "wireless",
+      "text": "Подключите Tablet0 к AP0 по Wi-Fi."
+    },
+    {
+      "id": "wifi_ap1",
+      "type": "wireless_config",
+      "device": "ap1",
+      "interface": "Port 1",
+      "ssid": "OfficeB",
+      "auth": "wpa2_psk",
+      "encryption": "aes",
+      "password": "Cisco12345",
+      "text": "На AP1 включите Wi-Fi: SSID OfficeB, WPA2-PSK/AES, пароль Cisco12345."
+    },
+    {
+      "id": "wifi_laptop0",
+      "type": "wireless_config",
+      "device": "laptop0",
+      "interface": "Wireless0",
+      "ssid": "OfficeB",
+      "auth": "wpa2_psk",
+      "encryption": "aes",
+      "password": "Cisco12345",
+      "text": "Настройте Laptop0: SSID OfficeB, WPA2-PSK/AES, пароль Cisco12345."
+    },
+    {
+      "id": "wifi_link_b",
+      "type": "connection",
+      "from": "ap1",
+      "to": "laptop0",
+      "cable": "wireless",
+      "interface_kind": "wireless",
+      "text": "Подключите Laptop0 к AP1 по Wi-Fi."
+    },
+    {
+      "id": "ip_server0",
+      "type": "static_ip",
+      "device": "server0",
+      "interface": "FastEthernet0",
+      "ip": "83.16.0.2",
+      "mask": "255.255.255.0",
+      "gateway": "83.16.0.1",
+      "dns": "12.163.1.2",
+      "text": "На Server0 задайте статический адрес 83.16.0.2/24, шлюз 83.16.0.1 и DNS 12.163.1.2."
+    },
+    {
+      "id": "ip_server1",
+      "type": "static_ip",
+      "device": "server1",
+      "interface": "FastEthernet0",
+      "ip": "195.16.13.2",
+      "mask": "255.255.255.0",
+      "gateway": "195.16.13.1",
+      "dns": "12.163.1.2",
+      "text": "На Server1 задайте статический адрес 195.16.13.2/24, шлюз 195.16.13.1 и DNS 12.163.1.2."
+    },
+    {
+      "id": "ip_server2",
+      "type": "static_ip",
+      "device": "server2",
+      "interface": "FastEthernet0",
+      "ip": "12.163.1.2",
+      "mask": "255.255.255.0",
+      "gateway": "12.163.1.1",
+      "dns": "12.163.1.2",
+      "text": "На Server2 задайте статический адрес 12.163.1.2/24, шлюз 12.163.1.1 и DNS 12.163.1.2."
+    },
+    {
+      "id": "dhcp_server0",
+      "type": "dhcp_config",
+      "device": "server0",
+      "start_ip": "83.16.0.100",
+      "mask": "255.255.255.0",
+      "gateway": "83.16.0.1",
+      "dns": "12.163.1.2",
+      "users": 150,
+      "text": "На Server0 включите DHCP: пул с 83.16.0.100, маска 255.255.255.0, шлюз 83.16.0.1, DNS 12.163.1.2, максимум 150 пользователей."
+    },
+    {
+      "id": "dhcp_server1",
+      "type": "dhcp_config",
+      "device": "server1",
+      "start_ip": "195.16.13.100",
+      "mask": "255.255.255.0",
+      "gateway": "195.16.13.1",
+      "dns": "12.163.1.2",
+      "users": 150,
+      "text": "На Server1 включите DHCP: пул с 195.16.13.100, маска 255.255.255.0, шлюз 195.16.13.1, DNS 12.163.1.2, максимум 150 пользователей."
+    },
+    {
+      "id": "dhcp_server2",
+      "type": "dhcp_config",
+      "device": "server2",
+      "start_ip": "12.163.1.100",
+      "mask": "255.255.255.0",
+      "gateway": "12.163.1.1",
+      "dns": "12.163.1.2",
+      "users": 150,
+      "text": "На Server2 включите DHCP: пул с 12.163.1.100, маска 255.255.255.0, шлюз 12.163.1.1, DNS 12.163.1.2, максимум 150 пользователей."
+    },
+    {
+      "id": "dhcp_leases_a",
+      "type": "dhcp_lease",
+      "devices": ["pc0", "tablet0"],
+      "text": "Включите DHCP на PC0 и Tablet0; они должны получить адреса от Server0."
+    },
+    {
+      "id": "dhcp_leases_b",
+      "type": "dhcp_lease",
+      "devices": ["pc1", "laptop0"],
+      "text": "Включите DHCP на PC1 и Laptop0; они должны получить адреса от Server1."
+    },
+    {
+      "id": "dhcp_leases_c",
+      "type": "dhcp_lease",
+      "devices": ["pc2", "printer0"],
+      "text": "Включите DHCP на PC2 и Printer0; они должны получить адреса от Server2."
+    },
+    {
+      "id": "dns_www",
+      "type": "dns_record",
+      "device": "server2",
+      "name": "www.server.ru",
+      "address": "83.16.0.2",
+      "text": "На Server2 включите DNS и добавьте запись www.server.ru → 83.16.0.2."
+    },
+    {
+      "id": "dns_mail",
+      "type": "dns_record",
+      "device": "server2",
+      "name": "mail.server.ru",
+      "address": "195.16.13.2",
+      "text": "На Server2 добавьте запись mail.server.ru → 195.16.13.2."
+    },
+    {
+      "id": "http_service",
+      "type": "service",
+      "device": "server0",
+      "service": "http",
+      "enabled": true,
+      "text": "На Server0 включите HTTP."
+    },
+    {
+      "id": "https_service",
+      "type": "service",
+      "device": "server0",
+      "service": "https",
+      "enabled": true,
+      "text": "На Server0 включите HTTPS."
+    },
+    {
+      "id": "http_page",
+      "type": "http_page",
+      "device": "server0",
+      "file": "index.html",
+      "contains": "Корпоративный web-сервер!",
+      "text": "В файле index.html на Server0 разместите текст «Корпоративный web-сервер!»."
+    },
+    {
+      "id": "web_cross_network",
+      "type": "http_access",
+      "from_device": "pc2",
+      "server": "server0",
+      "url": "http://www.server.ru/index.html",
+      "file": "index.html",
+      "contains": "Корпоративный web-сервер!",
+      "cross_network": true,
+      "text": "С PC2 в сети C откройте Web Browser и загрузите http://www.server.ru/index.html. Сайт Server0 из сети A должен открыться через маршрутизаторы."
+    },
+    {
+      "id": "email_config",
+      "type": "email_config",
+      "device": "server1",
+      "domain": "mail.server.ru",
+      "smtp": true,
+      "pop3": true,
+      "accounts": [
+        {"user": "user1", "password": "user1"},
+        {"user": "user2", "password": "user2"}
+      ],
+      "text": "На Server1 включите SMTP и POP3, задайте домен mail.server.ru и пользователей user1/user1, user2/user2."
+    },
+    {
+      "id": "email_profile_pc0",
+      "type": "email_profile",
+      "device": "pc0",
+      "name": "PC0",
+      "address": "user1@mail.server.ru",
+      "incoming": "mail.server.ru",
+      "outgoing": "mail.server.ru",
+      "login": "user1",
+      "password": "user1",
+      "text": "На PC0 откройте Configure Mail: Name PC0, Email user1@mail.server.ru, Incoming/Outgoing mail.server.ru, User Name user1, Password user1."
+    },
+    {
+      "id": "email_profile_laptop0",
+      "type": "email_profile",
+      "device": "laptop0",
+      "name": "Laptop0",
+      "address": "user2@mail.server.ru",
+      "incoming": "mail.server.ru",
+      "outgoing": "mail.server.ru",
+      "login": "user2",
+      "password": "user2",
+      "text": "На Laptop0 откройте Configure Mail: Name Laptop0, Email user2@mail.server.ru, Incoming/Outgoing mail.server.ru, User Name user2, Password user2."
+    },
+    {
+      "id": "ping_pc0_server0",
+      "type": "ping",
+      "from": "pc0",
+      "target": "83.16.0.2",
+      "text": "С PC0 выполните ping 83.16.0.2."
+    },
+    {
+      "id": "ping_pc0_server1",
+      "type": "ping",
+      "from": "pc0",
+      "target": "195.16.13.2",
+      "text": "С PC0 выполните ping 195.16.13.2. Пакет должен пройти через Router0 и Router1 — это проверка маршрутизации между сетями A и B."
+    },
+    {
+      "id": "ping_tablet_server0",
+      "type": "ping",
+      "from": "tablet0",
+      "target": "83.16.0.2",
+      "text": "С Tablet0 выполните ping 83.16.0.2."
+    },
+    {
+      "id": "ping_pc1_server1",
+      "type": "ping",
+      "from": "pc1",
+      "target": "195.16.13.2",
+      "text": "С PC1 выполните ping 195.16.13.2."
+    },
+    {
+      "id": "ping_laptop_server1",
+      "type": "ping",
+      "from": "laptop0",
+      "target": "195.16.13.2",
+      "text": "С Laptop0 выполните ping 195.16.13.2."
+    },
+    {
+      "id": "ping_pc2_server2",
+      "type": "ping",
+      "from": "pc2",
+      "target": "12.163.1.2",
+      "text": "С PC2 выполните ping 12.163.1.2."
+    },
+    {
+      "id": "email_exchange",
+      "type": "email_exchange",
+      "from_device": "pc0",
+      "to_device": "laptop0",
+      "target_address": "user2@mail.server.ru",
+      "subject": "Привет из сети A",
+      "body_contains": "Проверка почты между сетями",
+      "received": true,
+      "text": "С PC0 отправьте письмо на user2@mail.server.ru с темой «Привет из сети A» и текстом «Проверка почты между сетями». Затем на Laptop0 нажмите Receive, чтобы забрать письмо по POP3."
+    }
+  ]
+}

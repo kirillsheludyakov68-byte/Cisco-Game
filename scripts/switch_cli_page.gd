@@ -6,15 +6,28 @@ class_name SwitchCLIPage
 @onready var output: TextEdit = $Root/VBox/Output
 
 var device: Device = null
+var _help_button: Button = null
 
 
 func _ready() -> void:
 	_apply_styles()
+	_help_button = ContextHelp.attach_to_header(
+		header_panel,
+		"device.cli",
+		"Switch",
+		"Справка по командной строке устройства"
+	)
 
 
 func setup(dev: Device) -> void:
 	_disconnect_device()
 	device = dev
+	if _help_button != null:
+		ContextHelp.update_button(
+			_help_button,
+			"device.cli",
+			str(device.device_type) if device != null else ""
+		)
 	if device != null:
 		device.console.line_added.connect(_on_console_changed)
 		device.console.cleared.connect(_on_console_changed)

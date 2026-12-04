@@ -21,6 +21,9 @@ var bandwidth_mode: String = BANDWIDTH_AUTO
 var bandwidth_mbps: int = 10
 var bandwidth_kbps: int = 0
 var duplex_mode: String = DUPLEX_AUTO
+# Настройки интерфейсов маршрутизатора из вкладки Config.
+var tx_ring_limit: int = 2048
+var clock_rate: int = 2000000
 
 var mac_address: String = ""
 # Имя сотового провайдера для интерфейсов 3G/4G.

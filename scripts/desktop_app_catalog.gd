@@ -9,24 +9,35 @@ const APPS := [
 		"title": "IP Configuration",
 		"icon_path": "res://assets/Workstation/ipconfig.png",
 		"scene_path": "res://scenes/apps/IPConfigurationWindow.tscn",
+		"help_context": "app.ip_configuration",
 	},
 	{
 		"id": "command_prompt",
 		"title": "Command Prompt",
 		"icon_path": "res://assets/Workstation/cmdprompt.png",
 		"scene_path": "res://scenes/apps/CommandPromptWindow.tscn",
+		"help_context": "app.command_prompt",
 	},
 	{
 		"id": "email",
 		"title": "Email",
 		"icon_path": "res://assets/Workstation/EmailClient.png",
 		"scene_path": "res://scenes/apps/EmailWindow.tscn",
+		"help_context": "app.email",
+	},
+	{
+		"id": "configure_mail",
+		"title": "Configure Mail",
+		"icon_path": "res://assets/Workstation/EmailClient.png",
+		"scene_path": "res://scenes/apps/ConfigureMailWindow.tscn",
+		"help_context": "app.configure_mail",
 	},
 	{
 		"id": "web_browser",
 		"title": "Web Browser",
 		"icon_path": "res://assets/Workstation/browser.png",
 		"scene_path": "res://scenes/apps/WebBrowserWindow.tscn",
+		"help_context": "app.web_browser",
 	},
 ]
 

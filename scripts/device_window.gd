@@ -11,6 +11,8 @@ const ERROR_POWER_ADD_AP := "Невозможно добавить модуль,
 const ERROR_POWER_REMOVE_AP := "Невозможно извлечь модуль, пока точка доступа включена."
 const ERROR_POWER_ADD_SERVER := "Невозможно добавить модуль, пока сервер включён."
 const ERROR_POWER_REMOVE_SERVER := "Невозможно извлечь модуль, пока сервер включён."
+const ERROR_POWER_ADD_ROUTER := "Невозможно добавить модуль, пока маршрутизатор включён."
+const ERROR_POWER_REMOVE_ROUTER := "Невозможно извлечь модуль, пока маршрутизатор включён."
 const ERROR_OCCUPIED := "В слоте уже установлен модуль. Сначала извлеките его."
 const ERROR_EMPTY := "В слоте нет модуля."
 const ERROR_UNKNOWN := "Неизвестный модуль."
@@ -61,6 +63,7 @@ static var _preferred_window_size := Vector2i(850, 670)
 @onready var tablet_overlay: TabletPhysicalOverlay = $WindowRoot/MainPanel/ContentPanel/PagePhysical/ContentRow/RightColumn/ViewerPanel/DeviceView/DeviceImage/TabletPhysicalOverlay
 @onready var access_point_overlay: AccessPointPhysicalOverlay = $WindowRoot/MainPanel/ContentPanel/PagePhysical/ContentRow/RightColumn/ViewerPanel/DeviceView/DeviceImage/AccessPointPhysicalOverlay
 @onready var server_overlay: ServerPhysicalOverlay = $WindowRoot/MainPanel/ContentPanel/PagePhysical/ContentRow/RightColumn/ViewerPanel/DeviceView/DeviceImage/ServerPhysicalOverlay
+@onready var router_overlay: RouterPhysicalOverlay = $WindowRoot/MainPanel/ContentPanel/PagePhysical/ContentRow/RightColumn/ViewerPanel/DeviceView/DeviceImage/RouterPhysicalOverlay
 @onready var module_info: ModuleInfoPanel = get_node_or_null("WindowRoot/MainPanel/ContentPanel/PagePhysical/ModuleInfoPanel") as ModuleInfoPanel
 @onready var config_panel: ConfigPanel = $WindowRoot/MainPanel/ContentPanel/PageConfig/ConfigPanel
 @onready var cli_page: SwitchCLIPage = $WindowRoot/MainPanel/ContentPanel/PageCLI/SwitchCLIPage
@@ -86,6 +89,7 @@ var _zoom_scroll_bar: VScrollBar = null
 var _zoom_h_scroll_bar: HScrollBar = null
 var _updating_zoom_scroll := false
 var _boot_warning_active := false
+var _current_page := "physical"
 var _config_focus_modes: Dictionary = {}
 var _laptop_texture: Texture2D = null
 
@@ -172,8 +176,9 @@ func open_for(dev: Device) -> void:
 	var is_tablet := dev.device_type == "Tablet"
 	var is_access_point := dev.device_type == "AccessPoint"
 	var is_server := dev.device_type == "Server"
+	var is_router := dev.device_type == "Router"
 	var has_config := true
-	var has_cli := is_switch
+	var has_cli := is_switch or is_router
 	var has_desktop := dev.device_type in ["PC", "Laptop", "Tablet", "Server"]
 	var has_services := is_server
 	var has_host_module := ModuleCatalog.uses_host_modules(dev.device_type)
@@ -200,6 +205,7 @@ func open_for(dev: Device) -> void:
 	tablet_overlay.visible = is_tablet
 	access_point_overlay.visible = is_access_point
 	server_overlay.visible = is_server
+	router_overlay.visible = is_router
 	modules_panel.visible = has_modules
 	if module_info != null:
 		# У планшета нет модулей, поэтому описание модуля не показываем.
@@ -221,6 +227,8 @@ func open_for(dev: Device) -> void:
 		access_point_overlay.setup(dev, self)
 	if is_server:
 		server_overlay.setup(dev, self)
+	if is_router:
+		router_overlay.setup(dev, self)
 	if has_modules:
 		modules_panel.setup(dev, self)
 	_update_device_image()
@@ -291,6 +299,8 @@ func _on_device_power_changed(is_on: bool) -> void:
 		access_point_overlay.refresh()
 	if server_overlay.visible:
 		server_overlay.refresh()
+	if router_overlay.visible:
+		router_overlay.refresh()
 	if cli_page.visible:
 		cli_page.refresh()
 	if services_page != null:
@@ -420,9 +430,15 @@ func _on_tab_services() -> void:
 
 func _on_help_pressed() -> void:
 	if device == null:
-		Handbook.open()
+		Handbook.open_context("device.window")
 		return
-	Handbook.open_device(str(device.device_type))
+	var context_id := "device." + _current_page
+	if _current_page == "config" and config_panel != null:
+		context_id = config_panel.get_current_context_id()
+	elif _current_page == "services" and services_page != null \
+			and services_page.has_method("get_current_context_id"):
+		context_id = services_page.get_current_context_id()
+	Handbook.open_context(context_id, str(device.device_type))
 
 
 func _show_page(page: String) -> void:
@@ -430,7 +446,7 @@ func _show_page(page: String) -> void:
 		var allowed := page == "physical"
 		if page == "config":
 			allowed = true
-		if page == "cli" and device.device_type == "Switch":
+		if page == "cli" and device.device_type in ["Switch", "Router"]:
 			allowed = true
 		if page == "desktop" and device.device_type in ["PC", "Laptop", "Tablet", "Server"]:
 			allowed = true
@@ -446,6 +462,7 @@ func _show_page(page: String) -> void:
 			error_dialog.show_error(ERROR_POWERED_OFF)
 		return
 
+	_current_page = page
 	var was_config_visible := page_config.visible
 	var was_cli_visible := page_cli.visible
 	var was_desktop_visible := page_desktop.visible
@@ -478,7 +495,7 @@ func _show_page(page: String) -> void:
 	# чтобы увидеть процесс загрузки, но модальное предупреждение
 	# блокирует изменение настроек. По ОК возвращаемся на Physical.
 	if page != "physical" and device != null \
-			and device.device_type == "Switch" and device.is_booting:
+			and device.device_type in ["Switch", "Router"] and device.is_booting:
 		_show_boot_warning()
 
 
@@ -503,6 +520,7 @@ func _update_device_image() -> void:
 	tablet_overlay.visible = device.device_type == "Tablet"
 	access_point_overlay.visible = device.device_type == "AccessPoint"
 	server_overlay.visible = device.device_type == "Server"
+	router_overlay.visible = device.device_type == "Router"
 	match device.device_type:
 		"PC":
 			if device.is_powered_on:
@@ -516,7 +534,11 @@ func _update_device_image() -> void:
 			switch_overlay.setup(device, self)
 			switch_overlay.refresh()
 		"Router":
-			device_image.texture = load("res://assets/fix levl2/Router.svg")
+			# Корпус маршрутизатора всегда один и тот же; питание и десять
+			# модульных отсеков показывает отдельный оверлей.
+			device_image.texture = load("res://assets/lvl3 router/iPTRealRouter.png")
+			router_overlay.setup(device, self)
+			router_overlay.refresh()
 		"AccessPoint":
 			# Корпус точки доступа всегда один и тот же; кнопка питания и
 			# съёмный модуль Port 0 показаны отдельным оверлеем.
@@ -911,6 +933,8 @@ func try_install_module(module_name: String) -> void:
 			access_point_overlay.refresh()
 		if server_overlay.visible:
 			server_overlay.refresh()
+		if router_overlay.visible:
+			router_overlay.refresh()
 		_show_module_info(module_name)
 	else:
 		_show_module_error(result.get("reason", ""))
@@ -931,6 +955,8 @@ func try_install_module_to_slot(module_name: String, slot_index: int) -> void:
 			hub_overlay.refresh()
 		if server_overlay.visible:
 			server_overlay.refresh()
+		if router_overlay.visible:
+			router_overlay.refresh()
 		module_slot.refresh()
 		_show_module_info(module_name)
 	else:
@@ -953,6 +979,8 @@ func try_remove_module() -> void:
 			access_point_overlay.refresh()
 		if server_overlay.visible:
 			server_overlay.refresh()
+		if router_overlay.visible:
+			router_overlay.refresh()
 		_update_module_info()
 	else:
 		_show_module_error(result.get("reason", ""))
@@ -974,6 +1002,8 @@ func try_remove_module_from_slot(slot_index: int) -> void:
 			hub_overlay.refresh()
 		if server_overlay.visible:
 			server_overlay.refresh()
+		if router_overlay.visible:
+			router_overlay.refresh()
 		module_slot.refresh()
 		_update_module_info()
 	else:
@@ -1123,6 +1153,10 @@ func get_power_hint_rect() -> Rect2:
 		if server_overlay != null and server_overlay.power_area != null:
 			return server_overlay.power_area.get_global_rect()
 		return Rect2()
+	if device.device_type == "Router":
+		if router_overlay != null and router_overlay.power_area != null:
+			return router_overlay.power_area.get_global_rect()
+		return Rect2()
 	if device_image != null:
 		var base_rect := _get_power_base_rect()
 		if base_rect.size == Vector2.ZERO:
@@ -1147,6 +1181,8 @@ func _show_module_error(reason: String) -> void:
 				text = ERROR_POWER_ADD_AP
 			elif _is_server():
 				text = ERROR_POWER_ADD_SERVER
+			elif _is_router():
+				text = ERROR_POWER_ADD_ROUTER
 			else:
 				text = ERROR_POWER_ADD
 		"power_on_remove":
@@ -1158,6 +1194,8 @@ func _show_module_error(reason: String) -> void:
 				text = ERROR_POWER_REMOVE_AP
 			elif _is_server():
 				text = ERROR_POWER_REMOVE_SERVER
+			elif _is_router():
+				text = ERROR_POWER_REMOVE_ROUTER
 			else:
 				text = ERROR_POWER_REMOVE
 		"occupied":
@@ -1187,3 +1225,7 @@ func _is_access_point() -> bool:
 
 func _is_server() -> bool:
 	return device != null and device.device_type == "Server"
+
+
+func _is_router() -> bool:
+	return device != null and device.device_type == "Router"

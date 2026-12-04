@@ -101,6 +101,10 @@ func _on_tile_activated(app_id: String) -> void:
 	_open_app(app_id)
 
 
+func open_app(app_id: String) -> void:
+	_open_app(app_id)
+
+
 func _open_app(app_id: String) -> void:
 	if device == null:
 		_show_status("Сначала выберите устройство.", true)
@@ -136,7 +140,11 @@ func _open_app(app_id: String) -> void:
 		return
 
 	application_layer.add_child(frame)
-	frame.setup(str(app.get("title", app_id)))
+	frame.setup(
+		str(app.get("title", app_id)),
+		str(app.get("help_context", "")),
+		str(device.device_type) if device != null else ""
+	)
 	frame.set_content(content)
 	frame.close_requested.connect(_close_app.bind(app_id))
 	frame.focus_requested.connect(_on_frame_focus_requested.bind(app_id))
@@ -144,6 +152,11 @@ func _open_app(app_id: String) -> void:
 
 	if content.has_method("setup"):
 		content.setup(device)
+	if content.has_signal("configure_mail_requested"):
+		content.connect(
+			"configure_mail_requested",
+			Callable(self, "open_app").bind("configure_mail")
+		)
 	_windows[app_id] = frame
 	_window_contents[app_id] = content
 	_window_sequence += 1

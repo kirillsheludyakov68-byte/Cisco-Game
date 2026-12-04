@@ -14,6 +14,11 @@ const END_DEVICE_TYPES: Array[String] = ["PC", "Laptop", "Tablet", "Printer", "S
 # Клиенты, которые могут автоматически подключаться к точке доступа.
 const WIRELESS_CLIENT_TYPES: Array[String] = ["PC", "Laptop", "Tablet"]
 
+# Параметры учебной модели ping.
+const PING_DEFAULT_COUNT := 5
+const PING_MAX_COUNT := 10
+const PING_TTL_START := 128
+
 # Метка на связи, созданной автоматически по Wi-Fi.
 const AUTO_WIRELESS_META := "auto_wireless"
 
@@ -55,7 +60,7 @@ const CABLE_RULES := {
 		"straight": false,
 		"crossover": true,
 		"wireless": false,
-		"fiber": false,
+		"fiber": true,
 	},
 	"AccessPoint|PC": {
 		"straight": false,
@@ -92,6 +97,11 @@ var connections: Array = []
 # Выданные DHCP-адреса: { instance_id клиента: IPv4 }.
 var _dhcp_leases: Dictionary = {}
 
+# ARP-кэш: { "instance_id|интерфейс|source_ip|next_hop": true }.
+# Первый ICMP-запрос при холодном ARP теряется, как в Cisco: к моменту
+# следующего запроса нужный MAC-адрес уже известен.
+var _arp_cache: Dictionary = {}
+
 # Автоматическое подключение Wi-Fi выполняется один раз за кадр.
 var _wireless_refresh_queued := false
 var _wireless_refreshing := false
@@ -104,11 +114,56 @@ signal connection_activated(connection)
 # Уровень использует его для галочки в задании; служебные проверки пути
 # вызывают ping_ipv4() напрямую и сигнал не создают.
 signal ping_checked(source, target_address, ok)
+# Успешная загрузка HTTP/HTTPS-страницы через Web Browser.
+# Уровень использует событие для задания «откройте сайт из другой сети».
+signal website_accessed(source, target_device, url)
 
 # Command Prompt сообщает уровню о реальной команде ping через этот метод.
 # Сигнал остаётся публичным для других слушателей.
 func notify_ping_checked(source, target_address: String, ok: bool) -> void:
 	ping_checked.emit(source, target_address, ok)
+
+
+# Успешные запросы Web Browser. Храним только факт доступа, а не содержимое:
+# актуальность страницы уровень проверяет по самому HTTP-серверу.
+var website_accesses: Array[Dictionary] = []
+
+
+func record_website_access(
+	source: Device,
+	target_device: Device,
+	path: String,
+	url: String
+) -> void:
+	if source == null or target_device == null:
+		return
+	var normalized_path := path.strip_edges().trim_prefix("/")
+	if normalized_path.is_empty():
+		normalized_path = "index.html"
+	website_accesses.append({
+		"source": source,
+		"target": target_device,
+		"path": normalized_path,
+		"url": url,
+	})
+	website_accessed.emit(source, target_device, url)
+
+
+func has_website_access(source: Device, target_device: Device, path: String) -> bool:
+	if source == null or target_device == null:
+		return false
+	var normalized_path := path.strip_edges().trim_prefix("/")
+	if normalized_path.is_empty():
+		normalized_path = "index.html"
+	for entry in website_accesses:
+		if not (entry is Dictionary):
+			continue
+		if entry.get("source") != source or entry.get("target") != target_device:
+			continue
+		if str(entry.get("path", "")) == normalized_path:
+			return true
+	return false
+
 
 func register_device(device) -> void:
 	if device == null or not is_instance_valid(device):
@@ -123,6 +178,7 @@ func register_device(device) -> void:
 func unregister_device(device) -> void:
 	_disconnect_device_signals(device)
 	devices.erase(device)
+	_arp_cache.clear()
 	devices_changed.emit()
 	_queue_wireless_refresh()
 
@@ -268,6 +324,7 @@ func add_connection(connection) -> void:
 		connections.append(connection)
 		if connection.has_signal("connection_activated"):
 			connection.connection_activated.connect(_on_connection_activated.bind(connection))
+		_arp_cache.clear()
 		connections_changed.emit()
 
 func _on_connection_activated(connection) -> void:
@@ -275,6 +332,7 @@ func _on_connection_activated(connection) -> void:
 
 func remove_connection(connection) -> void:
 	connections.erase(connection)
+	_arp_cache.clear()
 	connections_changed.emit()
 
 # Очистить всё (при загрузке нового уровня)
@@ -284,10 +342,18 @@ func clear() -> void:
 	devices.clear()
 	connections.clear()
 	_dhcp_leases.clear()
+	_arp_cache.clear()
+	website_accesses.clear()
 	_wireless_refresh_queued = false
 	_wireless_refreshing = false
 	devices_changed.emit()
 	connections_changed.emit()
+
+
+# Сбросить ARP-кэш, например после изменения IP/MAC или перед тестом
+# холодного старта. Следующий ping снова потеряет первый запрос.
+func clear_arp_cache() -> void:
+	_arp_cache.clear()
 
 
 # Выдать DHCP-адреса всем клиентам, которые находятся в режиме DHCP
@@ -337,7 +403,40 @@ func refresh_dhcp_leases() -> void:
 
 func _find_dhcp_server(client, servers: Array):
 	for server in servers:
-		if _find_route_path(client, server, true).is_empty():
+		# DHCP не проходит через маршрутизатор: сервер обслуживает только
+		# свой широковещательный домен. _find_l2_path не пропускает пакеты
+		# сквозь маршрутизаторы, поэтому один сервер из сети A не выдаёт
+		# адреса клиентам B и C.
+		var path := _find_l2_path(client, server, true)
+		if path.is_empty():
+			continue
+		return server
+	return null
+
+
+func _path_contains_router(path: Array) -> bool:
+	for node in path:
+		if node is Device and node.device_type == "Router":
+			return true
+	return false
+
+
+# Подсказка должна вести к серверу из той же сети, а не к первому
+# настроенному серверу уровня. require_configured=false ищет любой сервер
+# в локальном сегменте, даже если он ещё выключен или не настроен.
+func find_local_dhcp_server(client: Device, require_configured: bool = true) -> Device:
+	if client == null or not is_instance_valid(client):
+		return null
+	for server in devices:
+		if server == null or not is_instance_valid(server):
+			continue
+		if not (server is Device) or str(server.device_type) != "Server":
+			continue
+		if require_configured \
+				and (not server.dhcp_service_enabled or not _is_operational(server)):
+			continue
+		var path := _find_l2_path(client, server, false)
+		if path.is_empty():
 			continue
 		return server
 	return null
@@ -411,11 +510,16 @@ func resolve_hostname(source: Device, target: String) -> Dictionary:
 		var key := text.to_lower()
 		if not candidate.dns_records.has(key):
 			continue
-		if _find_route_path(source, candidate, true).is_empty():
-			return {
-				"ok": false,
-				"error": "DNS-сервер %s недоступен." % candidate.device_name,
-			}
+		if source != candidate:
+			var dns_route := calculate_ping_route(source, server_ip)
+			if not bool(dns_route.get("success", false)):
+				return {
+					"ok": false,
+					"error": "DNS-сервер %s недоступен. %s" % [
+						candidate.device_name,
+						str(dns_route.get("error_msg", "")),
+					],
+				}
 		candidate.dns_cache[key] = str(candidate.dns_records[key])
 		return {
 			"ok": true,
@@ -726,6 +830,17 @@ func _get_wireless_interface(device) -> DeviceInterface:
 # от источника до цели. При ошибке path обрезается до проблемного
 # устройства, чтобы пакет мог долететь именно до него и взорваться.
 func calculate_ping_route(source: Device, target_address: String) -> Dictionary:
+	return calculate_ping_route_from_interface(source, target_address, null)
+
+
+# source_interface_override нужен для обратного ICMP-ответа: он должен
+# отправляться с того интерфейса, на который пришёл запрос, а не с первого
+# включённого интерфейса устройства.
+func calculate_ping_route_from_interface(
+	source: Device,
+	target_address: String,
+	source_interface_override: DeviceInterface = null
+) -> Dictionary:
 	var path: Array = []
 	if source == null or not is_instance_valid(source):
 		return _route_result(false, path, "Устройство недоступно.")
@@ -740,9 +855,15 @@ func calculate_ping_route(source: Device, target_address: String) -> Dictionary:
 	if not _is_operational(source):
 		return _route_result(false, path, "Устройство выключено или ещё загружается.")
 
-	var source_interface := _find_source_ipv4_interface(source)
+	var source_interface: DeviceInterface = source_interface_override
+	if source_interface == null:
+		source_interface = _find_source_ipv4_interface(source)
 	if source_interface == null:
 		return _route_result(false, path, "У текущего устройства нет включённого IPv4-интерфейса.")
+	if source.get_interface(source_interface.interface_name) != source_interface:
+		return _route_result(false, path, "Интерфейс источника не принадлежит устройству.")
+	if not source_interface.enabled:
+		return _route_result(false, path, "Исходный интерфейс выключен.")
 	if not NetworkValidation.is_valid_ipv4(source_interface.ipv4_address):
 		return _route_result(false, path, "У исходного интерфейса некорректный IPv4-адрес.")
 	if not NetworkValidation.is_valid_subnet_mask(source_interface.subnet_mask):
@@ -767,43 +888,338 @@ func calculate_ping_route(source: Device, target_address: String) -> Dictionary:
 			extra
 		)
 
-	var physical_path := _find_route_path(source, target_device, false)
-	if physical_path.is_empty():
+	# Одна подсеть: пакет идёт напрямую через коммутаторы и точки доступа.
+	if _ipv4_in_network(
+		target_address,
+		source_interface.ipv4_address,
+		source_interface.subnet_mask
+	):
+		var valid_path := _find_l2_path(source, target_device, true)
+		if not valid_path.is_empty():
+			return _finalize_ping_result(
+				_route_result(true, valid_path, "", extra),
+				target_device,
+				target_interface
+			)
+		var physical_path := _find_l2_path(source, target_device, false)
+		if physical_path.is_empty():
+			return _route_result(
+				false,
+				path,
+				"Нет доступного пути до %s в локальной сети." % target_device.device_name,
+				extra
+			)
+		return _l2_failure_result(physical_path, extra)
+
+	# Разные подсети. Узел передаёт пакет шлюзу, а маршрутизаторы
+	# выбирают маршрут по connected/static/RIP-таблицам.
+	if str(source.device_type) == "Router":
+		var router_result := _route_from_router(
+			source,
+			target_address,
+			target_device,
+			target_interface,
+			path.duplicate(),
+			extra
+		)
+		return _finalize_ping_result(router_result, target_device, target_interface)
+
+	var gateway_ip := source.network_settings.gateway_ipv4.strip_edges()
+	if gateway_ip.is_empty():
 		return _route_result(
 			false,
 			path,
-			"Нет пути между устройствами в текущей топологии.",
+			"Не задан шлюз по умолчанию для сети %s." % source_interface.ipv4_address,
 			extra
 		)
-
-	if not _is_operational(target_device):
-		return _route_result(false, physical_path, _device_operational_error(target_device), extra)
-	if target_interface == null or not target_interface.enabled:
+	if not NetworkValidation.is_valid_ipv4(gateway_ip):
+		return _route_result(false, path, "Шлюз по умолчанию задан некорректно.", extra)
+	if not _ipv4_in_network(
+		gateway_ip,
+		source_interface.ipv4_address,
+		source_interface.subnet_mask
+	):
 		return _route_result(
 			false,
-			physical_path,
-			"Интерфейс %s на %s выключен." % [
-				target_interface.interface_name if target_interface != null else "IPv4",
-				target_device.device_name,
-			],
+			path,
+			"Шлюз %s не входит в подсеть источника." % gateway_ip,
+			extra
+		)
+	var gateway_router := _find_router_by_interface_ip(gateway_ip)
+	if gateway_router == null:
+		return _route_result(
+			false,
+			path,
+			"Маршрутизатор со шлюзом %s не найден или выключен." % gateway_ip,
 			extra
 		)
 
-	var mask := NetworkValidation.ipv4_to_int(source_interface.subnet_mask)
-	if mask == 0 and source_interface.subnet_mask.is_empty():
-		return _route_result(false, physical_path, "У исходного интерфейса не задана маска подсети.", extra)
-	var source_ip := NetworkValidation.ipv4_to_int(source_interface.ipv4_address)
-	var target_ip := NetworkValidation.ipv4_to_int(target_address)
-	if (source_ip & mask) != (target_ip & mask):
-		return _route_result(false, physical_path, "Адрес назначения находится в другой подсети.", extra)
+	var gateway_path := _find_l2_path(source, gateway_router, true)
+	if gateway_path.is_empty():
+		var physical_gateway_path := _find_l2_path(source, gateway_router, false)
+		if physical_gateway_path.is_empty():
+			return _route_result(
+				false,
+				path,
+				"Шлюз %s недоступен: нет кабельного пути до %s."
+					% [gateway_ip, gateway_router.device_name],
+				extra
+			)
+		return _l2_failure_result(physical_gateway_path, extra)
 
-	# Сначала ищем полностью рабочий путь. Если он есть, не нужно
-	# останавливаться на выключенном устройстве в альтернативной ветке.
-	var valid_path := _find_route_path(source, target_device, true)
-	if not valid_path.is_empty():
-		return _route_result(true, valid_path, "", extra)
+	var routed_path: Array = gateway_path.duplicate()
+	var gateway_result := _route_from_router(
+		gateway_router,
+		target_address,
+		target_device,
+		target_interface,
+		routed_path,
+		extra
+	)
+	return _finalize_ping_result(gateway_result, target_device, target_interface)
 
-	# Рабочего пути нет: ищем физический путь и сообщаем о первой проблеме.
+
+# Полная модель одной команды ping: пять ICMP Echo Request, независимый
+# обратный маршрут для Echo Reply и холодный ARP. Если MAC следующего узла
+# ещё не изучен, первый запрос теряется, а остальные четыре проходят.
+func simulate_ping(
+	source: Device,
+	target_address: String,
+	count: int = PING_DEFAULT_COUNT
+) -> Dictionary:
+	var attempt_count := clampi(count, 1, PING_MAX_COUNT)
+	var attempts: Array[Dictionary] = []
+	var forward := calculate_ping_route(source, target_address)
+	var result := {
+		"success": false,
+		"target_address": target_address,
+		# ICMP Echo Request (Type 8, Code 0) и Echo Reply (Type 0, Code 0).
+		"request_type": 8,
+		"request_code": 0,
+		"reply_type": 0,
+		"reply_code": 0,
+		"count": attempt_count,
+		"attempts": attempts,
+		"forward_route": forward,
+		"reply_route": {},
+		"summary": ".".repeat(attempt_count),
+		"received": 0,
+		"lost": attempt_count,
+		"source_address": "",
+		"ttl": 0,
+		"rtt_ms": 0,
+		"arp_miss": false,
+		"error_msg": "",
+	}
+
+	if not bool(forward.get("success", false)):
+		result["error_msg"] = str(forward.get("error_msg", ""))
+		for _index in range(attempt_count):
+			attempts.append(_ping_attempt(false, forward, {}, "", 0, 0, result["error_msg"], false))
+		return result
+
+	var source_interface: DeviceInterface = forward.get("source_interface") as DeviceInterface
+	var target_device: Device = forward.get("target_device") as Device
+	var target_interface: DeviceInterface = forward.get("target_interface") as DeviceInterface
+	if source_interface == null or target_device == null or target_interface == null:
+		result["error_msg"] = "Не удалось определить интерфейсы источника и цели."
+		for _index in range(attempt_count):
+			attempts.append(_ping_attempt(false, forward, {}, "", 0, 0, result["error_msg"], false))
+		return result
+
+	var source_address := source_interface.ipv4_address
+	result["source_address"] = source_address
+
+	# Ответ строится отдельно и может пойти другим путём: маршрутизаторы
+	# на обратном направлении заново выбирают маршрут до инициатора.
+	var reply := calculate_ping_route_from_interface(
+		target_device,
+		source_address,
+		target_interface
+	)
+	result["reply_route"] = reply
+	if not bool(reply.get("success", false)):
+		result["error_msg"] = "Обратный маршрут: " + str(reply.get("error_msg", ""))
+		for _index in range(attempt_count):
+			attempts.append(_ping_attempt(false, forward, reply, source_address, 0, 0, result["error_msg"], false))
+		return result
+
+	var forward_path: Array = forward.get("path", [])
+	var reply_path: Array = reply.get("path", [])
+	var next_hop := _next_hop_for_arp(
+		source,
+		source_interface,
+		target_address,
+		target_device,
+		forward_path
+	)
+	var arp_was_known := true
+	if not next_hop.is_empty():
+		var arp_key := _arp_key(source, source_interface, next_hop)
+		arp_was_known = _arp_cache.has(arp_key)
+		if not arp_was_known:
+			_arp_cache[arp_key] = true
+
+	var ttl := _reply_ttl(reply_path)
+	var rtt := _ping_rtt(forward_path, reply_path)
+	var received := 0
+	for index in range(attempt_count):
+		var arp_loss := index == 0 and not arp_was_known
+		var ok := not arp_loss
+		if ok:
+			received += 1
+		attempts.append(_ping_attempt(
+			ok,
+			forward,
+			reply,
+			source_address,
+			ttl,
+			rtt,
+			"" if ok else "Первый запрос потерян при разрешении ARP.",
+			arp_loss
+		))
+
+	result["received"] = received
+	result["lost"] = attempt_count - received
+	result["success"] = received > 0
+	result["ttl"] = ttl
+	result["rtt_ms"] = rtt
+	result["arp_miss"] = not arp_was_known
+	result["summary"] = _ping_summary(attempts)
+	if received == 0:
+		result["error_msg"] = "Нет ответа на ICMP Echo Request."
+	return result
+
+
+func _ping_attempt(
+	ok: bool,
+	forward: Dictionary,
+	reply: Dictionary,
+	source_address: String,
+	ttl: int,
+	rtt_ms: int,
+	error_msg: String,
+	arp_loss: bool
+) -> Dictionary:
+	return {
+		"success": ok,
+		"arp_loss": arp_loss,
+		"error_msg": error_msg,
+		"forward_route": forward,
+		"reply_route": reply,
+		"source_address": source_address,
+		"ttl": ttl,
+		"rtt_ms": rtt_ms,
+	}
+
+
+func _ping_summary(attempts: Array[Dictionary]) -> String:
+	var summary := ""
+	for attempt in attempts:
+		summary += "!" if bool(attempt.get("success", false)) else "."
+	return summary
+
+
+# TTL в Echo Reply уменьшается каждым маршрутизатором на обратном пути.
+func _reply_ttl(reply_path: Array) -> int:
+	var routers := 0
+	# Первый узел — сама цель: она создаёт Echo Reply с начальным TTL,
+	# а уменьшают его только транзитные маршрутизаторы.
+	for index in range(1, reply_path.size()):
+		var node = reply_path[index]
+		if node is Device and str(node.device_type) == "Router":
+			routers += 1
+	return maxi(PING_TTL_START - routers, 1)
+
+
+# Условная задержка: один миллисекунд на каждый сегмент прямого и обратного
+# пути, чтобы разные маршруты давали разное время отклика.
+func _ping_rtt(forward_path: Array, reply_path: Array) -> int:
+	return maxi(1, forward_path.size() + reply_path.size())
+
+
+# Для ARP важен MAC следующего L3-узла: цели в той же подсети или шлюза
+# при маршрутизации через роутер. Для команды на самом роутере берём
+# первый роутер/цель после него в уже построенном пути.
+func _next_hop_for_arp(
+	source: Device,
+	source_interface: DeviceInterface,
+	target_address: String,
+	target_device: Device,
+	path: Array
+) -> String:
+	if source_interface == null:
+		return ""
+	if _ipv4_in_network(
+		target_address,
+		source_interface.ipv4_address,
+		source_interface.subnet_mask
+	):
+		return target_address
+	if str(source.device_type) != "Router":
+		return source.network_settings.gateway_ipv4.strip_edges()
+
+	for index in range(1, path.size()):
+		var candidate = path[index]
+		if candidate == null or not is_instance_valid(candidate):
+			continue
+		if str(candidate.device_type) == "Switch":
+			continue
+		if candidate == target_device:
+			return target_address
+		var candidate_ip := _shared_interface_ip(source_interface, candidate)
+		if not candidate_ip.is_empty():
+			return candidate_ip
+		break
+	return ""
+
+
+func _shared_interface_ip(own_interface: DeviceInterface, other: Device) -> String:
+	for entry in _valid_ipv4_interfaces(other):
+		if _ipv4_in_network(
+			str(entry.get("ip", "")),
+			own_interface.ipv4_address,
+			own_interface.subnet_mask
+		):
+			return str(entry.get("ip", ""))
+	return ""
+
+
+func _arp_key(source: Device, source_interface: DeviceInterface, next_hop: String) -> String:
+	return "%d|%s|%s|%s" % [
+		source.get_instance_id(),
+		source_interface.interface_name,
+		source_interface.ipv4_address,
+		next_hop,
+	]
+
+
+func _finalize_ping_result(
+	result: Dictionary,
+	target_device: Device,
+	target_interface: DeviceInterface
+) -> Dictionary:
+	if not bool(result.get("success", false)):
+		return result
+	if not _is_operational(target_device):
+		var failed := result.duplicate(true)
+		failed["success"] = false
+		failed["error_msg"] = _device_operational_error(target_device)
+		failed["error_device"] = target_device
+		return failed
+	if target_interface == null or not target_interface.enabled:
+		var failed := result.duplicate(true)
+		failed["success"] = false
+		failed["error_msg"] = "Интерфейс %s на %s выключен." % [
+			target_interface.interface_name if target_interface != null else "IPv4",
+			target_device.device_name,
+		]
+		failed["error_device"] = target_device
+		return failed
+	return result
+
+
+func _l2_failure_result(physical_path: Array, extra: Dictionary) -> Dictionary:
 	var validation := _validate_route_path(physical_path)
 	if not bool(validation.get("ok", false)):
 		var error_index := int(validation.get("index", 0))
@@ -817,14 +1233,96 @@ func calculate_ping_route(source: Device, target_address: String) -> Dictionary:
 			str(validation.get("message", "Маршрут недоступен.")),
 			error_extra
 		)
-
 	return _route_result(false, physical_path, "Не удалось построить рабочий маршрут.", extra)
 
 
-# Ограниченная проверка IPv4-доступности для Command Prompt.
-# Это не ICMP: успех означает, что адрес принадлежит включённому интерфейсу,
-# между устройствами есть путь по текущей топологии и адреса входят в одну
-# подсеть. Маршрутизация и ARP в симуляторе пока не реализованы.
+func _route_from_router(
+	start_router: Device,
+	target_address: String,
+	target_device: Device,
+	target_interface: DeviceInterface,
+	path: Array,
+	extra: Dictionary
+) -> Dictionary:
+	var current: Device = start_router
+	var visited: Dictionary = {current: true}
+	for _hop in range(32):
+		if current == target_device:
+			return _route_result(true, path, "", extra)
+		var route := _find_router_route(current, target_address)
+		if route.is_empty():
+			var network_text := target_address
+			if target_interface != null:
+				network_text = NetworkValidation.ipv4_from_int(
+					NetworkValidation.ipv4_to_int(target_address)
+					& NetworkValidation.ipv4_to_int(target_interface.subnet_mask)
+				)
+			return _route_result(
+				false,
+				path,
+				"На %s нет маршрута к сети %s." % [current.device_name, network_text],
+				extra
+			)
+
+		var route_type := str(route.get("type", ""))
+		if route_type == "connected":
+			var l2_path := _find_l2_path(current, target_device, true)
+			if not l2_path.is_empty():
+				_append_path(path, l2_path)
+				return _route_result(true, path, "", extra)
+			var physical_path := _find_l2_path(current, target_device, false)
+			if physical_path.is_empty():
+				return _route_result(
+					false,
+					path,
+					"Сеть %s подключена к %s, но до %s нет доступного пути."
+						% [target_address, current.device_name, target_device.device_name],
+					extra
+				)
+			var physical_result := _l2_failure_result(physical_path, extra)
+			return physical_result
+
+		var next_hop := str(route.get("next_hop", ""))
+		var next_router := _find_router_by_interface_ip(next_hop)
+		if next_router == null:
+			return _route_result(
+				false,
+				path,
+				"Следующий узел %s не найден или выключен." % next_hop,
+				extra
+			)
+		if visited.has(next_router):
+			return _route_result(
+				false,
+				path,
+				"Петля маршрутизации через %s." % next_router.device_name,
+				extra
+			)
+		var router_link := _find_l2_path(current, next_router, true)
+		if router_link.is_empty():
+			return _route_result(
+				false,
+				path,
+				"Нет доступного канала от %s к следующему узлу %s."
+					% [current.device_name, next_router.device_name],
+				extra
+			)
+		_append_path(path, router_link)
+		visited[next_router] = true
+		current = next_router
+	return _route_result(false, path, "Превышено число переходов маршрутизации.", extra)
+
+
+func _append_path(path: Array, suffix: Array) -> void:
+	if suffix.size() <= 1:
+		return
+	for index in range(1, suffix.size()):
+		path.append(suffix[index])
+
+
+# Упрощённая проверка IPv4-доступности для служебных вызовов.
+# Для Command Prompt используйте simulate_ping(): он дополнительно
+# моделирует ICMP Echo Request/Reply, ARP и обратный маршрут.
 func ping_ipv4(source: Device, target_address: String) -> Dictionary:
 	var route := calculate_ping_route(source, target_address)
 	return {
@@ -1047,3 +1545,288 @@ func _find_source_ipv4_interface(source: Device) -> DeviceInterface:
 		if network_interface != null and network_interface.enabled and not network_interface.ipv4_address.is_empty():
 			return network_interface
 	return null
+
+
+# --- Маршрутизация IPv4 -----------------------------------------------------
+
+# Путь на канальном уровне. Маршрутизаторы являются границей L2-домена:
+# сквозь них BFS не проходит, иначе PC из сети A «увидел» бы сервер из B
+# без правильной настройки шлюза и маршрутов.
+func _find_l2_path(start: Device, goal: Device, only_valid: bool) -> Array:
+	if start == null or goal == null \
+			or not is_instance_valid(start) or not is_instance_valid(goal):
+		return []
+	if start == goal:
+		return [start]
+
+	var queue: Array = [start]
+	var parents: Dictionary = {start: null}
+	while not queue.is_empty():
+		var current = queue.pop_front()
+		if current == goal:
+			break
+		if current != start and str(current.device_type) == "Router":
+			continue
+		for connection in connections:
+			if connection == null or not is_instance_valid(connection):
+				continue
+			var next = null
+			if connection.from_device == current:
+				next = connection.to_device
+			elif connection.to_device == current:
+				next = connection.from_device
+			if next == null or not is_instance_valid(next) or parents.has(next):
+				continue
+			if next != goal and str(next.device_type) == "Router":
+				continue
+			if next != goal and str(next.device_type) in END_DEVICE_TYPES:
+				continue
+			if only_valid:
+				if not _is_operational(next):
+					continue
+				if connection.has_method("is_active") and not connection.is_active():
+					continue
+				if not _connection_interface_error(
+					current, next, int(connection.cable_type)
+				).is_empty():
+					continue
+			parents[next] = current
+			queue.append(next)
+
+	if not parents.has(goal):
+		return []
+	var path: Array = []
+	var node = goal
+	while node != null:
+		path.push_front(node)
+		node = parents.get(node, null)
+	return path
+
+
+func _valid_ipv4_interfaces(device: Device) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	if device == null or not is_instance_valid(device):
+		return entries
+	for interface_name in device.get_interface_names():
+		var network_interface: DeviceInterface = device.get_interface(interface_name)
+		if network_interface == null or not network_interface.enabled:
+			continue
+		if not NetworkValidation.is_valid_ipv4(network_interface.ipv4_address):
+			continue
+		if not NetworkValidation.is_valid_subnet_mask(network_interface.subnet_mask):
+			continue
+		var ip_value := NetworkValidation.ipv4_to_int(network_interface.ipv4_address)
+		var mask_value := NetworkValidation.ipv4_to_int(network_interface.subnet_mask)
+		entries.append({
+			"name": network_interface.interface_name,
+			"interface": network_interface,
+			"ip": network_interface.ipv4_address,
+			"mask": network_interface.subnet_mask,
+			"network": NetworkValidation.ipv4_from_int(ip_value & mask_value),
+			"prefix": _mask_prefix_length(network_interface.subnet_mask),
+		})
+	return entries
+
+
+func _mask_prefix_length(mask: String) -> int:
+	if not NetworkValidation.is_valid_subnet_mask(mask):
+		return -1
+	var value := NetworkValidation.ipv4_to_int(mask)
+	var prefix := 0
+	for bit in range(31, -1, -1):
+		if (value & (1 << bit)) == 0:
+			break
+		prefix += 1
+	return prefix
+
+
+func _ipv4_in_network(address: String, network_address: String, mask: String) -> bool:
+	if not NetworkValidation.is_valid_ipv4(address):
+		return false
+	if not NetworkValidation.is_valid_ipv4(network_address):
+		return false
+	if not NetworkValidation.is_valid_subnet_mask(mask):
+		return false
+	var mask_value := NetworkValidation.ipv4_to_int(mask)
+	return (
+		NetworkValidation.ipv4_to_int(address) & mask_value
+	) == (
+		NetworkValidation.ipv4_to_int(network_address) & mask_value
+	)
+
+
+func _find_router_by_interface_ip(address: String) -> Device:
+	for candidate in devices:
+		if candidate == null or not is_instance_valid(candidate):
+			continue
+		if str(candidate.device_type) != "Router" or not _is_operational(candidate):
+			continue
+		for entry in _valid_ipv4_interfaces(candidate):
+			if str(entry.get("ip", "")) == address:
+				return candidate
+	return null
+
+
+func _find_connected_interface_for_ip(router: Device, address: String) -> Dictionary:
+	for entry in _valid_ipv4_interfaces(router):
+		if _ipv4_in_network(
+			address,
+			str(entry.get("ip", "")),
+			str(entry.get("mask", ""))
+		):
+			return entry
+	return {}
+
+
+func _router_connected_route(router: Device, target_address: String) -> Dictionary:
+	for entry in _valid_ipv4_interfaces(router):
+		if _ipv4_in_network(
+			target_address,
+			str(entry.get("ip", "")),
+			str(entry.get("mask", ""))
+		):
+			return {
+				"type": "connected",
+				"network": str(entry.get("network", "")),
+				"prefix": int(entry.get("prefix", -1)),
+				"interface": entry,
+				"next_hop": "",
+			}
+	return {}
+
+
+func _router_has_own_ip(router: Device, address: String) -> bool:
+	for entry in _valid_ipv4_interfaces(router):
+		if str(entry.get("ip", "")) == address:
+			return true
+	return false
+
+
+func _find_router_route(router: Device, target_address: String) -> Dictionary:
+	var connected := _router_connected_route(router, target_address)
+	if not connected.is_empty():
+		return connected
+
+	var best: Dictionary = {}
+	var best_prefix := -1
+	for route in router.static_routes:
+		if not (route is Dictionary):
+			continue
+		var network_value := str(route.get("network", "")).strip_edges()
+		var mask_value := str(route.get("mask", "")).strip_edges()
+		var next_hop := str(route.get("next_hop", "")).strip_edges()
+		if not NetworkValidation.is_valid_ipv4(network_value):
+			continue
+		if not NetworkValidation.is_valid_subnet_mask(mask_value):
+			continue
+		if not NetworkValidation.is_valid_ipv4(next_hop):
+			continue
+		if not _ipv4_in_network(target_address, network_value, mask_value):
+			continue
+		if _router_has_own_ip(router, next_hop):
+			continue
+		var exit_interface := _find_connected_interface_for_ip(router, next_hop)
+		if exit_interface.is_empty():
+			continue
+		var prefix := _mask_prefix_length(mask_value)
+		if prefix > best_prefix:
+			best_prefix = prefix
+			best = {
+				"type": "static",
+				"network": network_value,
+				"mask": mask_value,
+				"prefix": prefix,
+				"next_hop": next_hop,
+				"interface": exit_interface,
+			}
+	if not best.is_empty():
+		return best
+	return _find_rip_route(router, target_address)
+
+
+func _router_advertises_network(router: Device, network: String) -> bool:
+	if router == null or not is_instance_valid(router) or not router.rip_enabled:
+		return false
+	return router.rip_networks.has(network)
+
+
+func _shared_router_subnet(a: Device, b: Device) -> Dictionary:
+	for a_entry in _valid_ipv4_interfaces(a):
+		for b_entry in _valid_ipv4_interfaces(b):
+			if str(a_entry.get("network", "")) != str(b_entry.get("network", "")):
+				continue
+			if str(a_entry.get("ip", "")) == str(b_entry.get("ip", "")):
+				continue
+			return {
+				"network": str(a_entry.get("network", "")),
+				"next_hop": str(b_entry.get("ip", "")),
+				"interface": a_entry,
+			}
+	return {}
+
+
+func _rip_neighbors(router: Device) -> Array[Dictionary]:
+	var neighbors: Array[Dictionary] = []
+	if router == null or not is_instance_valid(router) or not router.rip_enabled:
+		return neighbors
+	for candidate in devices:
+		if candidate == null or not is_instance_valid(candidate) or candidate == router:
+			continue
+		if str(candidate.device_type) != "Router" or not candidate.rip_enabled:
+			continue
+		if not _is_operational(candidate):
+			continue
+		var shared := _shared_router_subnet(router, candidate)
+		if shared.is_empty():
+			continue
+		var network := str(shared.get("network", ""))
+		if not _router_advertises_network(router, network):
+			continue
+		if not _router_advertises_network(candidate, network):
+			continue
+		if _find_l2_path(router, candidate, true).is_empty():
+			continue
+		neighbors.append({
+			"router": candidate,
+			"next_hop": str(shared.get("next_hop", "")),
+			"interface": shared.get("interface", {}),
+		})
+	return neighbors
+
+
+# Учебный RIP: маршрут появляется у RIP-роутера, если удалённый RIP-роутер
+# рекламирует directly connected сеть, а между ними есть L2-канал.
+func _find_rip_route(router: Device, target_address: String) -> Dictionary:
+	if router == null or not is_instance_valid(router) or not router.rip_enabled:
+		return {}
+	var queue: Array = [router]
+	var visited: Dictionary = {router: true}
+	var first_hop: Dictionary = {}
+	while not queue.is_empty():
+		var current: Device = queue.pop_front()
+		if current != router:
+			var connected := _router_connected_route(current, target_address)
+			if not connected.is_empty() \
+					and _router_advertises_network(current, str(connected.get("network", ""))):
+				var hop: Dictionary = first_hop.get(current, {})
+				if not hop.is_empty():
+					return {
+						"type": "rip",
+						"network": str(connected.get("network", "")),
+						"next_hop": str(hop.get("next_hop", "")),
+						"interface": hop.get("interface", {}),
+					}
+		for neighbor_info in _rip_neighbors(current):
+			var neighbor: Device = neighbor_info.get("router") as Device
+			if neighbor == null or visited.has(neighbor):
+				continue
+			visited[neighbor] = true
+			if current == router:
+				first_hop[neighbor] = {
+					"next_hop": str(neighbor_info.get("next_hop", "")),
+					"interface": neighbor_info.get("interface", {}),
+				}
+			else:
+				first_hop[neighbor] = first_hop.get(current, {})
+			queue.append(neighbor)
+	return {}

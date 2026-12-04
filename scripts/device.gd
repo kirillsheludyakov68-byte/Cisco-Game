@@ -19,11 +19,12 @@ var is_powered_on: bool = true:
 			reset_command_prompt_session()
 		_refresh_active_module()
 		_apply_texture_by_type()
-		if device_type == "Switch" and not _suppress_power_boot:
+		_fit_sprite_to_collision()
+		if device_type in ["Switch", "Router"] and not _suppress_power_boot:
 			if value:
-				_start_switch_boot()
+				_start_device_boot()
 			else:
-				_cancel_switch_boot()
+				_cancel_device_boot()
 		power_changed.emit(is_powered_on)
 
 # Физически установленный в слот модуль ПК.
@@ -50,6 +51,10 @@ var active_module: String = ""
 # Заглушка, пока настоящее серийное число не задано уровнем.
 @export var serial_number: String = "Serial Number"
 
+# Временная блокировка окна настроек. Кабель по-прежнему можно подключить:
+# проверка выполняется в CablePanel, а не в обработчике клика устройства.
+@export var config_locked: bool = false
+
 # Журнал коммутатора общий для CLI и Equivalent IOS Commands.
 var console: SwitchConsole = SwitchConsole.new()
 var is_booting: bool = false
@@ -74,6 +79,8 @@ var _suppress_power_boot: bool = false
 		device_type = value
 		if ModuleCatalog.is_slot_device(value):
 			_ensure_slot_defaults()
+		if value == "Router" and hostname == "Switch":
+			hostname = "Router"
 		if sprite:
 			_apply_texture_by_type()
 		if collision_shape:
@@ -83,6 +90,22 @@ var _suppress_power_boot: bool = false
 
 var interfaces: Array[DeviceInterface] = []
 var network_settings: NetworkSettings = NetworkSettings.new()
+
+# --- Настройки маршрутизатора ---
+# Статические маршруты: [{ "network": String, "mask": String, "next_hop": String }].
+var static_routes: Array[Dictionary] = []
+# Включён ли процесс RIP и какие сети в него добавлены.
+var rip_enabled: bool = false
+var rip_networks: Array[String] = []
+# Таймеры RIP в секундах: update, invalid, holddown, flush.
+var rip_timers: Dictionary = {
+	"update": 30,
+	"invalid": 180,
+	"holddown": 180,
+	"flush": 240,
+}
+# Содержимое NVRAM/стартовой конфигурации. Пока это текст для вкладки Config.
+var startup_config: String = ""
 
 # --- Службы сервера ---
 # DNS: { "имя": "IPv4-адрес" }.
@@ -114,6 +137,16 @@ var email_pop3_enabled: bool = false
 var email_domain: String = "local"
 var email_users: Dictionary = {}
 var email_messages: Array[Dictionary] = []
+
+# EMAIL-клиент: отдельный профиль для каждого устройства. Поля пустые,
+# пока игрок не настроит почту в приложении Configure Mail.
+var email_profile_name: String = ""
+var email_address: String = ""
+var email_incoming_server: String = ""
+var email_outgoing_server: String = ""
+var email_login: String = ""
+var email_password: String = ""
+var email_local_messages: Array[Dictionary] = []
 
 # Резервные значения для данных старого уровня, пока у устройства нет
 # подходящего интерфейса (например, ПК без установленного модуля).
@@ -181,6 +214,8 @@ signal interfaces_changed
 
 
 func _ready() -> void:
+	if device_type == "Router" and hostname == "Switch":
+		hostname = "Router"
 	# Планшет по умолчанию получает адреса автоматически: это соответствует
 	# встроенному Wireless0 и странице Global Settings.
 	if device_type == "Tablet":
@@ -354,7 +389,7 @@ func has_enabled_interface_kind(kind: String) -> bool:
 func is_operational() -> bool:
 	if not is_powered_on:
 		return false
-	if device_type == "Switch" and is_booting:
+	if device_type in ["Switch", "Router"] and is_booting:
 		return false
 	return true
 
@@ -364,7 +399,10 @@ func set_interface_enabled(interface_name: String, enabled: bool) -> void:
 	if iface == null or iface.enabled == enabled:
 		return
 	iface.enabled = enabled
-	_log_console("%s is %s" % [interface_name, "up" if enabled else "down"])
+	if device_type == "Router":
+		_log_console("no shutdown" if enabled else "shutdown")
+	else:
+		_log_console("%s is %s" % [interface_name, "up" if enabled else "down"])
 	configuration_changed.emit()
 
 
@@ -391,12 +429,18 @@ func set_interface_ipv4_config(interface_name: String, ipv4: String, mask: Strin
 	var iface := get_interface(interface_name)
 	if iface == null:
 		return false
+	var changed := iface.ipv4_address != ipv4 or iface.subnet_mask != mask
 	iface.ipv4_address = ipv4
 	iface.subnet_mask = mask
 	if iface == get_primary_interface():
 		_pending_ipv4 = ipv4
 		_pending_mask = mask
-	configuration_changed.emit()
+	if changed:
+		if ipv4.is_empty():
+			_log_console("no ip address")
+		else:
+			_log_console("ip address %s %s" % [ipv4, mask])
+		configuration_changed.emit()
 	return true
 
 
@@ -454,7 +498,13 @@ func set_interface_bandwidth(interface_name: String, mode: String, mbps: int = 1
 	iface.bandwidth_mode = mode
 	if mode != DeviceInterface.BANDWIDTH_AUTO:
 		iface.bandwidth_mbps = maxi(mbps, 1)
-	_log_console("%s bandwidth set to %s" % [interface_name, mode])
+	if device_type == "Router":
+		if mode == DeviceInterface.BANDWIDTH_AUTO:
+			_log_console("no bandwidth")
+		else:
+			_log_console("bandwidth %d" % (maxi(mbps, 1) * 1000))
+	else:
+		_log_console("%s bandwidth set to %s" % [interface_name, mode])
 	configuration_changed.emit()
 
 
@@ -467,8 +517,37 @@ func set_interface_duplex(interface_name: String, mode: String) -> void:
 	if iface == null or iface.duplex_mode == mode:
 		return
 	iface.duplex_mode = mode
-	_log_console("%s duplex set to %s" % [interface_name, mode])
+	if device_type == "Router":
+		_log_console("duplex %s" % mode)
+	else:
+		_log_console("%s duplex set to %s" % [interface_name, mode])
 	configuration_changed.emit()
+
+
+func set_interface_tx_ring_limit(interface_name: String, limit: int) -> bool:
+	if limit < 0 or limit > 65535:
+		return false
+	var iface := get_interface(interface_name)
+	if iface == null:
+		return false
+	iface.tx_ring_limit = limit
+	_log_console("tx-ring-limit %d" % limit)
+	configuration_changed.emit()
+	return true
+
+
+func set_interface_clock_rate(interface_name: String, rate: int) -> bool:
+	if rate < 0 or rate > 100000000:
+		return false
+	var iface := get_interface(interface_name)
+	if iface == null:
+		return false
+	if iface.clock_rate == rate:
+		return true
+	iface.clock_rate = rate
+	_log_console("clock rate %d" % rate)
+	configuration_changed.emit()
+	return true
 
 
 func set_interface_provider_name(interface_name: String, value: String) -> bool:
@@ -1165,6 +1244,281 @@ func set_initial_switch_module(module_name: String, slot_index: int) -> void:
 	_sync_interfaces_from_module()
 
 
+# Уровень может начаться с полностью пустыми слотами. Коммутатор при
+# создании получает заводские модули, поэтому их нужно явно убрать.
+func clear_initial_modules() -> void:
+	# У маршрутизатора заводские модули являются частью задания: именно они
+	# дают порты FastEthernet0/0, Ethernet1/0, GigabitEthernet2/0 и Serial3/0.
+	if device_type == "Router":
+		return
+	installed_module = ""
+	installed_switch_modules.clear()
+	installed_server_modules.clear()
+	_slot_defaults_initialized = true
+	_sync_interfaces_from_module()
+	_refresh_active_module()
+
+
+# Серверные службы по умолчанию включены. Для учебных уровней, где игрок
+# должен настроить их сам, возвращаем чистое состояние, сохраняя файлы HTTP.
+func reset_server_services() -> void:
+	if device_type != "Server":
+		return
+	http_service_enabled = false
+	https_service_enabled = false
+	email_smtp_enabled = false
+	email_pop3_enabled = false
+	email_domain = "local"
+	email_users.clear()
+	email_messages.clear()
+	dns_service_enabled = false
+	dns_records.clear()
+	dns_cache.clear()
+	clear_dhcp_config()
+	configuration_changed.emit()
+
+
+# --- Почтовый клиент устройства ---
+
+func is_email_profile_configured() -> bool:
+	return (
+		not email_address.is_empty()
+		and not email_incoming_server.is_empty()
+		and not email_outgoing_server.is_empty()
+		and not email_login.is_empty()
+		and not email_password.is_empty()
+	)
+
+
+func set_email_client_profile(
+	profile_name: String,
+	address: String,
+	incoming_server: String,
+	outgoing_server: String,
+	login: String,
+	password: String
+) -> bool:
+	if device_type not in ["PC", "Laptop", "Tablet", "Server"]:
+		return false
+	var name_value := profile_name.strip_edges()
+	var address_value := address.strip_edges()
+	var incoming_value := incoming_server.strip_edges()
+	var outgoing_value := outgoing_server.strip_edges()
+	var login_value := login.strip_edges()
+	var password_value := password.strip_edges()
+	if not _is_valid_email_address(address_value):
+		return false
+	if incoming_value.is_empty() or incoming_value.contains(" "):
+		return false
+	if outgoing_value.is_empty() or outgoing_value.contains(" "):
+		return false
+	if login_value.is_empty() or login_value.contains(" "):
+		return false
+	if login_value.to_lower() != address_value.get_slice("@", 0).to_lower():
+		return false
+	if password_value.is_empty() or password_value.contains(" "):
+		return false
+
+	var address_changed := email_address != address_value
+	email_profile_name = name_value
+	email_address = address_value
+	email_incoming_server = incoming_value
+	email_outgoing_server = outgoing_value
+	email_login = login_value
+	email_password = password_value
+	if address_changed:
+		email_local_messages.clear()
+	configuration_changed.emit()
+	return true
+
+
+func clear_email_client_profile(clear_messages: bool = true) -> void:
+	email_profile_name = ""
+	email_address = ""
+	email_incoming_server = ""
+	email_outgoing_server = ""
+	email_login = ""
+	email_password = ""
+	if clear_messages:
+		email_local_messages.clear()
+	configuration_changed.emit()
+
+
+func get_email_client_profile() -> Dictionary:
+	return {
+		"name": email_profile_name,
+		"address": email_address,
+		"incoming_server": email_incoming_server,
+		"outgoing_server": email_outgoing_server,
+		"login": email_login,
+		"password": email_password,
+	}
+
+
+func _is_valid_email_address(value: String) -> bool:
+	var text := value.strip_edges()
+	if text.is_empty() or text.contains(" ") or text.contains("\n") \
+			or text.contains("\t") or text.count("@") != 1:
+		return false
+	var parts := text.split("@", true, 1)
+	if parts.size() != 2:
+		return false
+	if parts[0].is_empty() or parts[1].is_empty():
+		return false
+	return true
+
+
+# --- Статические маршруты, RIP и конфигурация маршрутизатора ---
+
+func add_static_route(network: String, mask: String, next_hop: String) -> bool:
+	if device_type != "Router":
+		return false
+	var network_value := network.strip_edges()
+	var mask_value := mask.strip_edges()
+	var next_hop_value := next_hop.strip_edges()
+	if not NetworkValidation.is_valid_ipv4(network_value):
+		return false
+	if not NetworkValidation.is_valid_subnet_mask(mask_value):
+		return false
+	if not NetworkValidation.is_valid_ipv4(next_hop_value):
+		return false
+	for route in static_routes:
+		if str(route.get("network", "")) == network_value \
+				and str(route.get("mask", "")) == mask_value \
+				and str(route.get("next_hop", "")) == next_hop_value:
+			return false
+	static_routes.append({
+		"network": network_value,
+		"mask": mask_value,
+		"next_hop": next_hop_value,
+	})
+	_log_console("ip route %s %s %s" % [network_value, mask_value, next_hop_value])
+	configuration_changed.emit()
+	return true
+
+
+func remove_static_route(index: int) -> bool:
+	if index < 0 or index >= static_routes.size():
+		return false
+	var route: Dictionary = static_routes[index]
+	static_routes.remove_at(index)
+	_log_console("no ip route %s %s %s" % [
+		str(route.get("network", "")),
+		str(route.get("mask", "")),
+		str(route.get("next_hop", "")),
+	])
+	configuration_changed.emit()
+	return true
+
+
+func get_static_routes() -> Array[Dictionary]:
+	return static_routes.duplicate(true)
+
+
+func set_rip_enabled(enabled: bool) -> void:
+	if device_type != "Router" or rip_enabled == enabled:
+		return
+	rip_enabled = enabled
+	if enabled:
+		_log_console("router rip")
+		_log_console("version 2")
+	else:
+		_log_console("no router rip")
+	configuration_changed.emit()
+
+
+func add_rip_network(network: String) -> bool:
+	if device_type != "Router":
+		return false
+	var value := network.strip_edges()
+	if not NetworkValidation.is_valid_ipv4(value):
+		return false
+	if rip_networks.has(value):
+		return false
+	rip_networks.append(value)
+	_log_console("network %s" % value)
+	configuration_changed.emit()
+	return true
+
+
+func remove_rip_network(network: String) -> bool:
+	var value := network.strip_edges()
+	if not rip_networks.has(value):
+		return false
+	rip_networks.erase(value)
+	_log_console("no network %s" % value)
+	configuration_changed.emit()
+	return true
+
+
+func set_rip_timers(update: int, invalid: int, holddown: int, flush: int) -> bool:
+	if device_type != "Router":
+		return false
+	if update < 1 or invalid <= update or holddown < invalid or flush <= holddown:
+		return false
+	rip_timers = {
+		"update": update,
+		"invalid": invalid,
+		"holddown": holddown,
+		"flush": flush,
+	}
+	_log_console("timers basic %d %d %d %d" % [update, invalid, holddown, flush])
+	configuration_changed.emit()
+	return true
+
+
+func get_running_config_text() -> String:
+	var lines: Array[String] = [
+		"hostname %s" % hostname,
+		"!",
+	]
+	for iface in interfaces:
+		lines.append("interface %s" % iface.interface_name)
+		if not iface.ipv4_address.is_empty():
+			lines.append(" ip address %s %s" % [iface.ipv4_address, iface.subnet_mask])
+		if not iface.enabled:
+			lines.append(" shutdown")
+		lines.append("!")
+	if rip_enabled:
+		lines.append("router rip")
+		lines.append(" version 2")
+		for network in rip_networks:
+			lines.append(" network %s" % network)
+		lines.append("!")
+	for route in static_routes:
+		lines.append("ip route %s %s %s" % [
+			str(route.get("network", "")),
+			str(route.get("mask", "")),
+			str(route.get("next_hop", "")),
+		])
+	lines.append("end")
+	return "\n".join(lines)
+
+
+func save_startup_config() -> void:
+	if device_type != "Router":
+		return
+	startup_config = get_running_config_text()
+	_log_console("copy running-config startup-config")
+	configuration_changed.emit()
+
+
+func erase_nvram() -> void:
+	if device_type != "Router":
+		return
+	startup_config = ""
+	_log_console("erase nvram:")
+	configuration_changed.emit()
+
+
+func load_startup_config() -> bool:
+	if device_type != "Router" or startup_config.is_empty():
+		return false
+	_log_console("copy startup-config running-config")
+	configuration_changed.emit()
+	return true
+
+
 func set_hostname(value: String) -> bool:
 	var trimmed := value.strip_edges()
 	if trimmed.is_empty() or trimmed.length() > 32:
@@ -1172,13 +1526,16 @@ func set_hostname(value: String) -> bool:
 	if hostname == trimmed:
 		return true
 	hostname = trimmed
-	_log_console("Hostname set to %s" % hostname)
+	if device_type == "Router":
+		_log_console("hostname %s" % hostname)
+	else:
+		_log_console("Hostname set to %s" % hostname)
 	return true
 
 
 func get_console_text() -> String:
 	var text := console.get_text()
-	if device_type == "Switch" and is_powered_on and not is_booting:
+	if device_type in ["Switch", "Router"] and is_powered_on and not is_booting:
 		var prompt := "%s>" % hostname
 		if text.is_empty():
 			return prompt
@@ -1187,12 +1544,12 @@ func get_console_text() -> String:
 
 
 func _log_console(line: String) -> void:
-	if device_type == "Switch" and is_powered_on and not is_booting:
+	if device_type in ["Switch", "Router"] and is_powered_on and not is_booting:
 		console.append_line(line)
 
 
-func _start_switch_boot() -> void:
-	if device_type != "Switch" or not is_inside_tree():
+func _start_device_boot() -> void:
+	if device_type not in ["Switch", "Router"] or not is_inside_tree():
 		return
 
 	_boot_generation += 1
@@ -1201,7 +1558,10 @@ func _start_switch_boot() -> void:
 	console.clear()
 	boot_state_changed.emit(true)
 	boot_started.emit()
-	_run_switch_boot(generation)
+	if device_type == "Router":
+		_run_router_boot(generation)
+	else:
+		_run_switch_boot(generation)
 
 
 func _run_switch_boot(generation: int) -> void:
@@ -1332,6 +1692,132 @@ func _run_switch_boot(generation: int) -> void:
 	boot_finished.emit()
 
 
+func _run_router_boot(generation: int) -> void:
+	var started_at := Time.get_ticks_msec()
+	var bootstrap_lines: Array[String] = [
+		"System Bootstrap, Version 12.1(3r)T2, RELEASE SOFTWARE (fc1)",
+		"Copyright (c) 2000 by cisco Systems, Inc.",
+		"Initializing memory for ECC",
+		"..",
+		"PT1000 processor with 524288 Kbytes of main memory",
+		"Main memory is configured to 64 bit mode with ECC enabled",
+		"",
+		"Readonly ROMMON initialized",
+		"",
+		"Self decompressing the image :",
+	]
+	for line in bootstrap_lines:
+		if not await _boot_wait(0.06, generation):
+			return
+		console.append_line(line)
+
+	# Полоса распаковки образа, как в реальном выводе IOS.
+	for _index in range(74):
+		if not await _boot_wait(0.035, generation):
+			return
+		console.append_text("#")
+	console.append_text(" [OK]")
+
+	if not await _boot_wait(0.3, generation):
+		return
+
+	var rights_lines: Array[String] = [
+		"",
+		"              Restricted Rights Legend",
+		"",
+		"Use, duplication, or disclosure by the Government is",
+		"subject to restrictions as set forth in subparagraph",
+		"(c) of the Commercial Computer Software - Restricted",
+		"Rights clause at FAR sec. 52.227-19 and subparagraph",
+		"(c) (1) (ii) of the Rights in Technical Data and Computer",
+		"Software clause at DFARS sec. 252.227-7013.",
+		"",
+		"           cisco Systems, Inc.",
+		"           170 West Tasman Drive",
+		"           San Jose, California 95134-1706",
+		"",
+		"",
+	]
+	for line in rights_lines:
+		if not await _boot_wait(0.04, generation):
+			return
+		console.append_line(line)
+
+	if not await _boot_wait(0.25, generation):
+		return
+
+	var ios_lines: Array[String] = [
+		"Cisco Internetwork Operating System Software",
+		"IOS (tm) PT1000 Software (PT1000-I-M), Version 12.2(28), RELEASE SOFTWARE (fc5)",
+		"Technical Support: http://www.cisco.com/techsupport",
+		"Copyright (c) 1986-2005 by cisco Systems, Inc.",
+		"Compiled Wed 27-Apr-04 19:01 by miwang",
+		"",
+		"PT 1001 (PTSC2005) processor (revision 0x200) with 60416K/5120K bytes of memory",
+		"Processor board ID PT0123 (0123)",
+		"PT2005 processor: part number 0, mask 01",
+		"Bridging software.",
+		"X.25 software, Version 3.0.0.",
+	]
+	for line in ios_lines:
+		if not await _boot_wait(0.06, generation):
+			return
+		console.append_line(line)
+
+	var ethernet_count := 0
+	var fast_ethernet_count := 0
+	var gigabit_count := 0
+	var serial_count := 0
+	for iface in interfaces:
+		if iface.interface_name.begins_with("FastEthernet"):
+			fast_ethernet_count += 1
+		elif iface.interface_name.begins_with("GigabitEthernet"):
+			gigabit_count += 1
+		elif iface.interface_name.begins_with("Ethernet"):
+			ethernet_count += 1
+		elif iface.interface_name.begins_with("Serial"):
+			serial_count += 1
+
+	var hardware_lines: Array[String] = []
+	if ethernet_count > 0:
+		hardware_lines.append("%d Ethernet/IEEE 802.3 interface(s)" % ethernet_count)
+	if fast_ethernet_count > 0:
+		hardware_lines.append("%d FastEthernet/IEEE 802.3 interface(s)" % fast_ethernet_count)
+	if gigabit_count > 0:
+		hardware_lines.append("%d Gigabit Ethernet/IEEE 802.3 interface(s)" % gigabit_count)
+	if serial_count > 0:
+		hardware_lines.append("%d Low-speed serial(sync/async) network interface(s)" % serial_count)
+	hardware_lines.append_array([
+		"32K bytes of non-volatile configuration memory.",
+		"63488K bytes of ATA CompactFlash (Read/Write)",
+		"",
+		"",
+		"         --- System Configuration Dialog ---",
+		"",
+		"Would you like to enter the initial configuration dialog? [yes/no]: n",
+		"",
+		"",
+		"Press RETURN to get started!",
+		"",
+	])
+	for line in hardware_lines:
+		if not await _boot_wait(0.06, generation):
+			return
+		console.append_line(line)
+
+	# Загрузка маршрутизатора также занимает 10 секунд.
+	var elapsed := float(Time.get_ticks_msec() - started_at) / 1000.0
+	var remaining := maxf(10.0 - elapsed, 0.0)
+	if remaining > 0.0:
+		if not await _boot_wait(remaining, generation):
+			return
+
+	console.append_line("")
+	is_booting = false
+	boot_state_changed.emit(false)
+	boot_finished.emit()
+
+
 func _boot_wait(seconds: float, generation: int) -> bool:
 	if not _boot_is_current(generation):
 		return false
@@ -1343,7 +1829,7 @@ func _boot_is_current(generation: int) -> bool:
 	return is_inside_tree() and is_powered_on and is_booting and generation == _boot_generation
 
 
-func _cancel_switch_boot() -> void:
+func _cancel_device_boot() -> void:
 	_boot_generation += 1
 	if is_booting:
 		is_booting = false
