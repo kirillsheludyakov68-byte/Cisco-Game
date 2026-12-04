@@ -45,8 +45,8 @@ const SLOT_DIFFICULTIES := {
 # чтобы уже сохранённый прогресс не потерялся.
 const LEVEL_SCENES := {
 	1: "res://scenes/level_1.tscn",
-	6: "res://scenes/level_2.tscn",
-	11: "res://scenes/level_3.tscn",
+	6: "res://scenes/level_6.tscn",
+	11: "res://scenes/level_11.tscn",
 }
 
 # Ключ прогресса — id из JSON уровня, а не номер плитки.
