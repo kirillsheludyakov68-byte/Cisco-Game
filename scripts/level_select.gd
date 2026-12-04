@@ -4,12 +4,6 @@ const MAIN_MENU_SCENE := "res://scenes/MainMenu.tscn"
 const ICON_LOCK := preload("res://assets/menu/icon_lock.svg")
 const ICON_HELP := preload("res://assets/menu/icon_help.svg")
 
-const LEVEL_SCENES := {
-	1: "res://scenes/level_1.tscn",
-	2: "res://scenes/level_2.tscn",
-	3: "res://scenes/level_3.tscn",
-}
-
 const TILE_SIZE := Vector2(132.0, 132.0)
 const TILE_SEPARATION := 18
 
@@ -102,7 +96,7 @@ func _build_ui() -> void:
 
 
 func _make_level_tile(level_number: int) -> Button:
-	var scene_path := str(LEVEL_SCENES.get(level_number, ""))
+	var scene_path := LevelCatalog.get_scene_path(level_number)
 	var unlocked := not scene_path.is_empty()
 
 	var button := Button.new()
@@ -120,7 +114,9 @@ func _make_level_tile(level_number: int) -> Button:
 	button.text = str(level_number)
 	button.pressed.connect(_on_level_pressed.bind(level_number))
 
-	var result := ProgressManager.get_level_result(str(level_number))
+	var result := ProgressManager.get_level_result(
+		LevelCatalog.get_level_id(level_number)
+	)
 	if bool(result.get("completed", false)):
 		_add_completed_mark(button)
 		_add_best_score(button, int(result.get("best_score", 0)))
@@ -161,7 +157,7 @@ func _add_best_score(button: Button, best_score: int) -> void:
 
 
 func _on_level_pressed(level_number: int) -> void:
-	var scene_path := str(LEVEL_SCENES.get(level_number, ""))
+	var scene_path := LevelCatalog.get_scene_path(level_number)
 	if scene_path.is_empty():
 		return
 	get_tree().change_scene_to_file(scene_path)
