@@ -61,6 +61,12 @@
       "title": "Плитки уровней"
     },
     {
+      "id": "level_select.difficulty",
+      "article": "level_select",
+      "section": "Три ряда сложности",
+      "title": "Три ряда сложности"
+    },
+    {
       "id": "level_select.profile",
       "article": "level_select",
       "section": "Профиль и счёт",
