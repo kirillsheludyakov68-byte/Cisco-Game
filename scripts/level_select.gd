@@ -4,7 +4,6 @@ const MAIN_MENU_SCENE := "res://scenes/MainMenu.tscn"
 const ICON_LOCK := preload("res://assets/menu/icon_lock.svg")
 const ICON_HELP := preload("res://assets/menu/icon_help.svg")
 
-const LEVEL_COUNT := 15
 const LEVEL_SCENES := {
 	1: "res://scenes/level_1.tscn",
 	2: "res://scenes/level_2.tscn",
@@ -93,12 +92,12 @@ func _build_ui() -> void:
 	content.add_child(grid_center)
 
 	var grid := GridContainer.new()
-	grid.columns = 5
+	grid.columns = LevelCatalog.COLUMNS
 	grid.add_theme_constant_override("h_separation", TILE_SEPARATION)
 	grid.add_theme_constant_override("v_separation", TILE_SEPARATION)
 	grid_center.add_child(grid)
 
-	for level_number in range(1, LEVEL_COUNT + 1):
+	for level_number in range(1, LevelCatalog.LEVEL_COUNT + 1):
 		grid.add_child(_make_level_tile(level_number))
 
 
