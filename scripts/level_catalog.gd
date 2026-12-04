@@ -56,6 +56,12 @@ const LEVEL_IDS := {
 	11: "3",
 }
 
+const LEVEL_TITLES := {
+	1: "Первое соединение",
+	6: "Беспроводная сеть и службы",
+	11: "Сети A, B и C",
+}
+
 
 static func get_difficulty(slot: int) -> String:
 	return str(SLOT_DIFFICULTIES.get(slot, DIFFICULTY_EASY))
@@ -77,6 +83,10 @@ static func get_level_id(slot: int) -> String:
 	if LEVEL_IDS.has(slot):
 		return str(LEVEL_IDS[slot])
 	return str(slot)
+
+
+static func get_level_title(slot: int) -> String:
+	return str(LEVEL_TITLES.get(slot, "Уровень %d" % slot))
 
 
 static func get_first_slot_for_difficulty(difficulty: String) -> int:
