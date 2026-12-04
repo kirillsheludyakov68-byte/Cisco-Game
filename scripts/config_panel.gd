@@ -136,6 +136,56 @@ func commit_pending() -> void:
 	_commit_current_section()
 
 
+# Контекст для кнопки «?» в окне устройства и на странице Config.
+func get_current_context_id() -> String:
+	match current_section:
+		SECTION_SETTINGS:
+			return "config.settings"
+		SECTION_ROUTER_ALGORITHM:
+			return "config.router.algorithm"
+		SECTION_ROUTER_STATIC:
+			return "config.router.static"
+		SECTION_ROUTER_RIP:
+			return "config.router.rip"
+		SECTION_INTERFACE:
+			if device != null:
+				var iface := device.get_interface(selected_interface_name)
+				if iface != null:
+					return _interface_context_id(iface)
+			return "config.interface"
+	return "config.overview"
+
+
+func _interface_context_id(iface: DeviceInterface) -> String:
+	if iface.interface_kind == "wireless":
+		return "config.wireless"
+	if iface.interface_kind == "cellular":
+		return "config.cellular"
+	if iface.interface_kind == "bluetooth":
+		return "config.interface"
+	if iface.source_module == ModuleCatalog.PT_HOST_NM_1AM:
+		return "config.modem"
+	return "config.interface"
+
+
+func _device_type() -> String:
+	return str(device.device_type) if device != null else ""
+
+
+func _attach_page_help(page: Control, context_id: String) -> void:
+	if page == null:
+		return
+	var header := page.find_child("HeaderPanel", true, false) as Control
+	if header == null:
+		return
+	ContextHelp.attach_to_header(
+		header,
+		context_id,
+		_device_type(),
+		"Справка по этой странице настроек"
+	)
+
+
 func _build_interface_nav() -> void:
 	for child in interface_items.get_children():
 		interface_items.remove_child(child)
@@ -242,6 +292,7 @@ func _show_router_section(section: String) -> void:
 			page.setup(device, selected_interface_name)
 		if page.has_method("refresh"):
 			page.refresh()
+		_attach_page_help(page, get_current_context_id())
 	_update_nav_selection()
 
 
@@ -275,6 +326,7 @@ func _show_settings() -> void:
 		settings_page.set_selected_interface(selected_interface_name)
 	if settings_page.has_method("refresh"):
 		settings_page.refresh()
+	_attach_page_help(settings_page, "config.settings")
 	_update_nav_selection()
 
 
@@ -317,6 +369,7 @@ func _display_interface(iface: DeviceInterface) -> void:
 	router_static_page.visible = false
 	router_rip_page.visible = false
 	interface_page_host.visible = true
+	_attach_page_help(_interface_page, _interface_context_id(iface))
 	_update_nav_selection()
 
 
