@@ -54,6 +54,14 @@ func _build_ui() -> void:
 	MenuStyles.apply_text(hint, 16, MenuStyles.TEXT_MUTED)
 	top.add_child(hint)
 
+	var help_button := ContextHelp.make_button(
+		"profile_select",
+		"",
+		"Справка по профилям и удалению прогресса"
+	)
+	help_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(help_button)
+
 	var title_center := CenterContainer.new()
 	content.add_child(title_center)
 

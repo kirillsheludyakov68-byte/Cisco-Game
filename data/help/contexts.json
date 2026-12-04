@@ -73,6 +73,36 @@
       "title": "Назад"
     },
     {
+      "id": "profile_select",
+      "article": "profile_select",
+      "section": "",
+      "title": "Профили"
+    },
+    {
+      "id": "profile_select.list",
+      "article": "profile_select",
+      "section": "Список профилей",
+      "title": "Список профилей"
+    },
+    {
+      "id": "profile_select.select",
+      "article": "profile_select",
+      "section": "Выбрать профиль",
+      "title": "Выбрать профиль"
+    },
+    {
+      "id": "profile_select.delete",
+      "article": "profile_select",
+      "section": "Удалить профиль",
+      "title": "Удалить профиль"
+    },
+    {
+      "id": "profile_select.back",
+      "article": "profile_select",
+      "section": "Назад",
+      "title": "Назад"
+    },
+    {
       "id": "level.workspace",
       "article": "workspace",
       "section": "Устройства и кабели",
