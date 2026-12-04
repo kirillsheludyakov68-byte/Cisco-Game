@@ -236,10 +236,20 @@ func _build_delete_dialog() -> void:
 	content.add_theme_constant_override("separation", 16)
 	margin.add_child(content)
 
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 8)
+	content.add_child(title_row)
+
 	var title := Label.new()
 	title.text = "Удаление профиля"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	MenuStyles.apply_title(title, 28, MenuStyles.DANGER_DARK, 0)
-	content.add_child(title)
+	title_row.add_child(title)
+	title_row.add_child(ContextHelp.make_button(
+		"profile_select.delete",
+		"",
+		"Справка по удалению профиля"
+	))
 
 	delete_label = Label.new()
 	delete_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

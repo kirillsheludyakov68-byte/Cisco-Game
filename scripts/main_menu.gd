@@ -172,10 +172,20 @@ func _build_profile_dialog() -> void:
 	content.add_theme_constant_override("separation", 14)
 	margin.add_child(content)
 
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 8)
+	content.add_child(title_row)
+
 	var title := Label.new()
 	title.text = "Новая игра"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	MenuStyles.apply_title(title, 30, MenuStyles.TEXT_DARK, 0)
-	content.add_child(title)
+	title_row.add_child(title)
+	title_row.add_child(ContextHelp.make_button(
+		"main_menu.new_game",
+		"",
+		"Справка по созданию профиля"
+	))
 
 	var hint := Label.new()
 	hint.text = "Введите имя профиля:"
