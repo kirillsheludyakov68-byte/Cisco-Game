@@ -122,6 +122,13 @@ theme_override_colors/font_color = Color(0.12, 0.48, 0.2, 1)
 theme_override_font_sizes/font_size = 16
 text = "✅"
 
+[node name="GuideButton" type="Button" parent="TaskCard/Margin/VBox/Header"]
+visible = false
+custom_minimum_size = Vector2(54, 30)
+layout_mode = 2
+focus_mode = 0
+text = "Гид"
+
 [node name="HelpButton" type="Button" parent="TaskCard/Margin/VBox/Header"]
 custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
@@ -280,6 +287,86 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_colors/default_color = Color(0.08, 0.08, 0.08, 1)
 theme_override_font_sizes/normal_font_size = 13
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="GuideOverlay" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+z_index = 80
+
+[node name="Dim" type="ColorRect" parent="GuideOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.04, 0.07, 0.12, 0.55)
+
+[node name="GuideCard" type="PanelContainer" parent="GuideOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 70.0
+offset_top = 30.0
+offset_right = -70.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_task")
+
+[node name="Margin" type="MarginContainer" parent="GuideOverlay/GuideCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="GuideOverlay/GuideCard/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="GuideOverlay/GuideCard/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="GuideTitle" type="Label" parent="GuideOverlay/GuideCard/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.08, 0.12, 0.18, 1)
+theme_override_font_sizes/font_size = 19
+text = "Руководство по уровню"
+
+[node name="GuideCloseButton" type="Button" parent="GuideOverlay/GuideCard/Margin/VBox/Header"]
+custom_minimum_size = Vector2(90, 32)
+layout_mode = 2
+focus_mode = 0
+text = "Закрыть"
+
+[node name="GuideScroll" type="ScrollContainer" parent="GuideOverlay/GuideCard/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="GuideText" type="RichTextLabel" parent="GuideOverlay/GuideCard/Margin/VBox/GuideScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.08, 0.1, 0.14, 1)
+theme_override_font_sizes/normal_font_size = 14
 bbcode_enabled = true
 fit_content = true
 scroll_active = false

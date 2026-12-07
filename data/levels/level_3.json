@@ -12,6 +12,87 @@
     "hint_penalty": 5,
     "min": 50
   },
+  "guide": {
+    "auto_open": true,
+    "title": "Уровень 11. Как пройти сети A, B и C",
+    "intro": "В этом задании три локальные сети A, B и C соединены маршрутизаторами. В каждой сети есть коммутатор, сервер и клиенты. Сеть A — это Router0, Switch0, Server0, PC0, AP0 и Tablet0. Сеть B — Router1, Switch1, Server1, PC1, AP1 и Laptop0. Сеть C — Router2, Switch2, Server2, PC2 и Printer0. Проводные кабели уже проложены, а планшет и ноутбук подключаются по Wi-Fi.",
+    "start": "Начните с адресного плана ниже и не меняйте первые три числа IP-адресов внутри одной сети. Сначала настройте Router0 для сети A, затем Router1 для сети B и Router2 для сети C. После этого настройте транзитную сеть и RIP. Гид можно открыть в любой момент кнопкой «Гид» в заголовке задания.",
+    "freedom": "SSID и пароль Wi-Fi придумайте сами. Главное правило: на точке доступа и на клиенте должны совпадать SSID, пароль, WPA2-PSK и AES. SSID сетей A и B должны различаться, иначе клиенты могут подключиться не к своей точке доступа. Пример: A — SSID «OfficeA», пароль «Cisco12345»; B — SSID «OfficeB», пароль «Cisco12345». Можно использовать свои значения.",
+    "networks": [
+      {
+        "name": "A",
+        "router": "Router0",
+        "subnet": "83.16.0.0/24",
+        "gateway": "83.16.0.1",
+        "server": "Server0 — 83.16.0.2",
+        "dhcp": "83.16.0.100",
+        "wifi": "AP0 + Tablet0",
+        "devices": ["router0", "sw0", "server0", "pc0", "ap0", "tablet0"]
+      },
+      {
+        "name": "B",
+        "router": "Router1",
+        "subnet": "195.16.13.0/24",
+        "gateway": "195.16.13.1",
+        "server": "Server1 — 195.16.13.2",
+        "dhcp": "195.16.13.100",
+        "wifi": "AP1 + Laptop0",
+        "devices": ["router1", "sw1", "server1", "pc1", "ap1", "laptop0"]
+      },
+      {
+        "name": "C",
+        "router": "Router2",
+        "subnet": "12.163.1.0/24",
+        "gateway": "12.163.1.1",
+        "server": "Server2 — 12.163.1.2",
+        "dhcp": "12.163.1.100",
+        "wifi": "нет, только проводные устройства",
+        "devices": ["router2", "sw2", "server2", "pc2", "printer0"]
+      },
+      {
+        "name": "Транзит",
+        "router": "Router0–Router1–Router2",
+        "subnet": "10.0.0.0/24",
+        "gateway": "10.0.0.1 / 10.0.0.2 / 10.0.0.3",
+        "server": "",
+        "dhcp": "",
+        "wifi": "",
+        "devices": ["router0", "router1", "router2"]
+      }
+    ],
+    "phases": [
+      {
+        "title": "1. Запомните три сети",
+        "text": "Ориентир по первым трём числам: 83.16.0.x — сеть A, 195.16.13.x — сеть B, 12.163.1.x — сеть C, 10.0.0.x — транзитная сеть между маршрутизаторами. Если видите адрес из другой тройки, значит устройство попало не в свою сеть."
+      },
+      {
+        "title": "2. Настройте LAN-адреса маршрутизаторов",
+        "text": "Router0 → Config → FastEthernet0/0: 83.16.0.1/24. Router1 → FastEthernet0/0: 195.16.13.1/24. Router2 → FastEthernet0/0: 12.163.1.1/24. Это шлюзы для своих сетей."
+      },
+      {
+        "title": "3. Свяжите маршрутизаторы транзитной сетью",
+        "text": "На каждом Router откройте Config → GigabitEthernet2/0. Router0: 10.0.0.1/24, Router1: 10.0.0.2/24, Router2: 10.0.0.3/24. Затем включите RIP на всех трёх Router и добавьте свои сети: Router0 — 83.16.0.0 и 10.0.0.0; Router1 — 195.16.13.0 и 10.0.0.0; Router2 — 12.163.1.0 и 10.0.0.0."
+      },
+      {
+        "title": "4. Настройте серверы",
+        "text": "Server0: 83.16.0.2/24, шлюз 83.16.0.1. Server1: 195.16.13.2/24, шлюз 195.16.13.1. Server2: 12.163.1.2/24, шлюз 12.163.1.1. Во всех трёх случаях DNS-сервер — 12.163.1.2, потому что DNS находится в сети C."
+      },
+      {
+        "title": "5. Включите службы",
+        "text": "Server0: HTTP, HTTPS и DHCP. Server1: SMTP, POP3, DHCP и почтовый домен mail.server.ru, учётные записи user1/user1 и user2/user2. Server2: DHCP и DNS. DNS-записи: www.server.ru → 83.16.0.2, mail.server.ru → 195.16.13.2. Пул DHCP начинается с .100 в каждой сети, шлюз и DNS у пула — как у сервера этой сети."
+      },
+      {
+        "title": "6. Настройте Wi-Fi и клиентов",
+        "text": "На AP0 придумайте SSID и пароль для сети A, включите WPA2-PSK/AES. На Tablet0 укажите те же значения. На AP1 придумайте другой SSID и пароль для сети B, на Laptop0 повторите их. После сохранения подождите несколько секунд: беспроводное соединение появится автоматически. Затем на PC0, Tablet0, PC1, Laptop0, PC2 и Printer0 откройте Config → Settings и включите DHCP, чтобы они получили адреса от сервера своей сети."
+      },
+      {
+        "title": "7. Проверьте связь",
+        "text": "С PC0 выполните ping 83.16.0.2 и ping 195.16.13.2. С PC1 и Laptop0 — ping 195.16.13.2. С PC2 — ping 12.163.1.2. Затем откройте на PC0 настройки почты user1@mail.server.ru, на Laptop0 — user2@mail.server.ru и отправьте письмо с темой «Привет из сети A» и текстом «Проверка почты между сетями». В конце откройте на PC2 Web Browser и адрес http://www.server.ru/index.html."
+      }
+    ],
+    "finish": "Задание считается выполненным, когда все шаги в панели задания станут зелёными: адреса, RIP, Wi-Fi, DHCP, DNS, HTTP/HTTPS, почта, ping между сетями, сайт и письмо. Если какой-то шаг не выполняется, нажмите лампочку подсказки: она учитывает открытое устройство и текущие адреса.",
+    "troubleshooting": "Если адрес не проходит, проверьте три вещи: 1) устройство находится в своей сети по первым трём числам IP; 2) шлюз указывает на Router этой сети; 3) на клиенте включён DHCP и он получил адрес от сервера своей сети. Например, PC0 должен иметь 83.16.0.x, а не 195.16.13.x или 12.163.1.x."
+  },
   "devices": [
     {
       "id": "pc0",
@@ -261,22 +342,21 @@
       "type": "wireless_config",
       "device": "ap0",
       "interface": "Port 1",
-      "ssid": "OfficeA",
+      "player_choice": true,
       "auth": "wpa2_psk",
       "encryption": "aes",
-      "password": "Cisco12345",
-      "text": "На AP0 включите Wi-Fi: SSID OfficeA, WPA2-PSK/AES, пароль Cisco12345."
+      "text": "На AP0 придумайте SSID и пароль для сети A и включите WPA2-PSK/AES."
     },
     {
       "id": "wifi_tablet0",
       "type": "wireless_config",
       "device": "tablet0",
       "interface": "Wireless0",
-      "ssid": "OfficeA",
+      "player_choice": true,
+      "match_device": "ap0",
       "auth": "wpa2_psk",
       "encryption": "aes",
-      "password": "Cisco12345",
-      "text": "Настройте Tablet0: SSID OfficeA, WPA2-PSK/AES, пароль Cisco12345."
+      "text": "Настройте Tablet0 теми же SSID и паролем, что на AP0, с WPA2-PSK/AES."
     },
     {
       "id": "wifi_link_a",
@@ -292,22 +372,22 @@
       "type": "wireless_config",
       "device": "ap1",
       "interface": "Port 1",
-      "ssid": "OfficeB",
+      "player_choice": true,
+      "distinct_ssid_from": "ap0",
       "auth": "wpa2_psk",
       "encryption": "aes",
-      "password": "Cisco12345",
-      "text": "На AP1 включите Wi-Fi: SSID OfficeB, WPA2-PSK/AES, пароль Cisco12345."
+      "text": "На AP1 придумайте другой SSID и пароль для сети B и включите WPA2-PSK/AES."
     },
     {
       "id": "wifi_laptop0",
       "type": "wireless_config",
       "device": "laptop0",
       "interface": "Wireless0",
-      "ssid": "OfficeB",
+      "player_choice": true,
+      "match_device": "ap1",
       "auth": "wpa2_psk",
       "encryption": "aes",
-      "password": "Cisco12345",
-      "text": "Настройте Laptop0: SSID OfficeB, WPA2-PSK/AES, пароль Cisco12345."
+      "text": "Настройте Laptop0 теми же SSID и паролем, что на AP1, с WPA2-PSK/AES."
     },
     {
       "id": "wifi_link_b",

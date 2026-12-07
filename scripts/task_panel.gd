@@ -9,6 +9,7 @@ class_name TaskPanel
 @onready var title_label: Label = $TaskCard/Margin/VBox/Header/TitleLabel
 @onready var score_label: Label = $TaskCard/Margin/VBox/Header/ScoreLabel
 @onready var completion_badge: Label = $TaskCard/Margin/VBox/Header/CompletionBadge
+@onready var guide_button: Button = $TaskCard/Margin/VBox/Header/GuideButton
 @onready var help_button: Button = $TaskCard/Margin/VBox/Header/HelpButton
 @onready var menu_button: Button = $TaskCard/Margin/VBox/Header/MenuButton
 @onready var collapse_button: Button = $TaskCard/Margin/VBox/Header/CollapseButton
@@ -26,8 +27,15 @@ class_name TaskPanel
 @onready var hint_panel: PanelContainer = $HintWidget/VBox/HintPanel
 @onready var hint_label: RichTextLabel = $HintWidget/VBox/HintPanel/Margin/HintLabel
 
+@onready var guide_overlay: Control = $GuideOverlay
+@onready var guide_title: Label = $GuideOverlay/GuideCard/Margin/VBox/Header/GuideTitle
+@onready var guide_close_button: Button = $GuideOverlay/GuideCard/Margin/VBox/Header/GuideCloseButton
+@onready var guide_scroll: ScrollContainer = $GuideOverlay/GuideCard/Margin/VBox/GuideScroll
+@onready var guide_text: RichTextLabel = $GuideOverlay/GuideCard/Margin/VBox/GuideScroll/GuideText
+
 var level: Node = null
 var objectives: Array = []
+var guide: Dictionary = {}
 var hints_available: int = -1
 var hints_used: int = 0
 
@@ -45,6 +53,10 @@ var _user_moved := false
 func _ready() -> void:
 	header.gui_input.connect(_on_header_gui_input)
 	collapse_button.pressed.connect(_toggle_collapsed)
+	guide_button.pressed.connect(open_guide)
+	guide_button.tooltip_text = "Краткое руководство по этому уровню"
+	guide_button.visible = false
+	MenuStyles.apply_button(guide_button, "secondary", 13, 8, 10)
 	help_button.pressed.connect(_on_help_pressed)
 	help_button.tooltip_text = "Пособие"
 	MenuStyles.apply_button(help_button, "secondary", 14, 6, 8)
@@ -60,6 +72,9 @@ func _ready() -> void:
 		"Справка по подсказкам и лампочке"
 	)
 
+	guide_close_button.pressed.connect(close_guide)
+	MenuStyles.apply_button(guide_close_button, "primary", 14, 10, 14)
+	guide_overlay.visible = false
 	hint_panel.visible = false
 	completion_label.visible = false
 	completion_badge.visible = false
@@ -78,12 +93,14 @@ func setup(
 	title: String,
 	description: String,
 	objectives_value: Array,
-	hints_value: int
+	hints_value: int,
+	guide_value: Dictionary = {}
 ) -> void:
 	level = level_value
 	title_label.text = title
 	description_label.text = description
 	objectives = objectives_value.duplicate(true)
+	guide = guide_value.duplicate(true)
 	hints_available = hints_value
 	hints_used = 0
 	_build_rows()
@@ -92,6 +109,7 @@ func setup(
 	completion_badge.visible = false
 	completion_label.visible = false
 	hint_panel.visible = false
+	_apply_guide()
 	_update_hint_button()
 	call_deferred("_center_task_card")
 
@@ -104,10 +122,7 @@ func set_states(states: Array) -> void:
 
 	for index in _rows.size():
 		var done := index < _last_states.size() and _last_states[index]
-		var text := ""
-		if index < objectives.size() and objectives[index] is Dictionary:
-			text = str(objectives[index].get("text", ""))
-		_rows[index].text = _format_step(text, done)
+		_rows[index].text = _format_step(_get_step_text(index), done)
 
 	_completed = not _last_states.is_empty()
 	for state in _last_states:
@@ -177,17 +192,115 @@ func _format_step(text: String, done: bool) -> String:
 	return "[color=#333333]○[/color] [color=#111111]%s[/color]" % text
 
 
+func _get_step_text(index: int) -> String:
+	if index < 0 or index >= objectives.size() or not objectives[index] is Dictionary:
+		return ""
+	var objective: Dictionary = objectives[index]
+	if level != null and level.has_method("get_step_text"):
+		return str(level.get_step_text(objective))
+	return str(objective.get("text", ""))
+
+
+func _apply_guide() -> void:
+	guide_button.visible = not guide.is_empty()
+	if guide.is_empty():
+		close_guide()
+		return
+	guide_title.text = str(guide.get("title", "Руководство по уровню"))
+	guide_text.text = _build_guide_text(guide)
+	if bool(guide.get("auto_open", false)):
+		call_deferred("open_guide")
+
+
+func _build_guide_text(data: Dictionary) -> String:
+	var lines: Array[String] = []
+	var intro := str(data.get("intro", ""))
+	if not intro.is_empty():
+		lines.append("[b]Что это за уровень[/b]\n%s" % intro)
+	var start := str(data.get("start", ""))
+	if not start.is_empty():
+		lines.append("[b]С чего начать[/b]\n%s" % start)
+
+	var networks = data.get("networks", [])
+	if networks is Array and not (networks as Array).is_empty():
+		var network_lines: Array[String] = []
+		for entry in networks:
+			if not entry is Dictionary:
+				continue
+			var parts: Array[String] = []
+			var router := str(entry.get("router", ""))
+			var subnet := str(entry.get("subnet", ""))
+			var gateway := str(entry.get("gateway", ""))
+			var server := str(entry.get("server", ""))
+			var dhcp := str(entry.get("dhcp", ""))
+			var wifi := str(entry.get("wifi", ""))
+			if not router.is_empty():
+				parts.append("маршрутизатор %s" % router)
+			if not subnet.is_empty():
+				parts.append("подсеть %s" % subnet)
+			if not gateway.is_empty():
+				parts.append("шлюз %s" % gateway)
+			if not server.is_empty():
+				parts.append(server)
+			if not dhcp.is_empty():
+				parts.append("DHCP с %s" % dhcp)
+			if not wifi.is_empty():
+				parts.append("Wi-Fi: %s" % wifi)
+			network_lines.append("• [b]%s[/b]: %s" % [
+				str(entry.get("name", "")), ", ".join(parts)
+			])
+		lines.append("[b]Адресный план[/b]\n%s" % "\n".join(network_lines))
+
+	var freedom := str(data.get("freedom", ""))
+	if not freedom.is_empty():
+		lines.append("[b]Свобода выбора[/b]\n%s" % freedom)
+
+	var phases = data.get("phases", [])
+	if phases is Array and not (phases as Array).is_empty():
+		var phase_lines: Array[String] = []
+		for phase in phases:
+			if not phase is Dictionary:
+				continue
+			phase_lines.append("[b]%s[/b]\n%s" % [
+				str(phase.get("title", "")), str(phase.get("text", ""))
+			])
+		lines.append("[b]Порядок действий[/b]\n%s" % "\n\n".join(phase_lines))
+
+	var finish := str(data.get("finish", ""))
+	if not finish.is_empty():
+		lines.append("[b]Чем закончить[/b]\n%s" % finish)
+	var troubleshooting := str(data.get("troubleshooting", ""))
+	if not troubleshooting.is_empty():
+		lines.append("[b]Если запутались[/b]\n%s" % troubleshooting)
+	return "\n\n".join(lines)
+
+
+func open_guide() -> void:
+	if guide.is_empty():
+		return
+	guide_overlay.visible = true
+	if guide_scroll != null:
+		guide_scroll.scroll_vertical = 0
+
+
+func close_guide() -> void:
+	if guide_overlay != null:
+		guide_overlay.visible = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if guide_overlay.visible and event.is_action_pressed("ui_cancel"):
+		close_guide()
+		get_viewport().set_input_as_handled()
+
+
 func _reveal_next_step() -> void:
 	if _revealed_steps >= _rows.size():
 		return
 
 	var index := _revealed_steps
 	var done := index < _last_states.size() and _last_states[index]
-	var text := ""
-	if index < objectives.size() and objectives[index] is Dictionary:
-		text = str(objectives[index].get("text", ""))
-
-	_rows[index].text = _format_step(text, done)
+	_rows[index].text = _format_step(_get_step_text(index), done)
 	_rows[index].visible = true
 	_revealed_steps += 1
 	_update_reveal_button()

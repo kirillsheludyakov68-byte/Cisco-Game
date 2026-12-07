@@ -15,6 +15,7 @@ var level_title := "Задание"
 var level_description := ""
 var level_id := ""
 var objectives: Array = []
+var level_guide: Dictionary = {}
 var hints_available := -1
 
 # Пинг считается выполненным только после реальной команды в Command Prompt.
@@ -62,6 +63,9 @@ func _load_level(path: String) -> void:
 	var score_data = data.get("score", {})
 	if score_data is Dictionary:
 		_score_config = score_data
+	var guide_data = data.get("guide", {})
+	if guide_data is Dictionary:
+		level_guide = (guide_data as Dictionary).duplicate(true)
 	var raw_objectives = data.get("objectives", [])
 	if raw_objectives is Array:
 		objectives = (raw_objectives as Array).duplicate(true)
@@ -98,7 +102,14 @@ func _load_level(path: String) -> void:
 
 	_connect_level_signals()
 	if task_panel != null:
-		task_panel.setup(self, level_title, level_description, objectives, hints_available)
+		task_panel.setup(
+			self,
+			level_title,
+			level_description,
+			objectives,
+			hints_available,
+			level_guide
+		)
 	_refresh_objectives()
 
 
@@ -695,15 +706,33 @@ func evaluate_objective(objective: Dictionary) -> bool:
 			var wireless_device := _device(str(objective.get("device", "")))
 			if wireless_device == null:
 				return false
-			var wireless_name := str(objective.get("interface", ""))
-			var wireless_interface := (
-				wireless_device.get_interface(wireless_name)
-				if not wireless_name.is_empty()
-				else wireless_device.get_wireless_interface(false)
-			)
-			if wireless_interface == null or wireless_interface.wireless == null:
+			var wireless := _wireless_settings_for_objective(objective)
+			if wireless == null:
 				return false
-			var wireless: WirelessSettings = wireless_interface.wireless
+
+			if bool(objective.get("player_choice", false)):
+				if not _wireless_choice_error(wireless, objective).is_empty():
+					return false
+				var match_device_id := str(objective.get("match_device", ""))
+				if not match_device_id.is_empty():
+					var source_wireless := _wireless_settings_for_device(
+						_device(match_device_id)
+					)
+					if not _wireless_configs_match(wireless, source_wireless):
+						return false
+				var distinct_device_id := str(
+					objective.get("distinct_ssid_from", "")
+				)
+				if not distinct_device_id.is_empty():
+					var distinct_wireless := _wireless_settings_for_device(
+						_device(distinct_device_id)
+					)
+					if distinct_wireless != null \
+							and distinct_wireless.ssid.strip_edges().to_lower() \
+							== wireless.ssid.strip_edges().to_lower():
+						return false
+				return true
+
 			if wireless.ssid.strip_edges() != str(objective.get("ssid", "")).strip_edges():
 				return false
 			if not objective.has("auth") \
@@ -818,16 +847,283 @@ func _ping_key(source_id: String, target: String) -> String:
 	return "%s|%s" % [source_id, target.strip_edges()]
 
 
+# --- Текст шагов и адресный план ---
+
+# Панель задания запрашивает текст у уровня, чтобы шаги могли учитывать
+# реальные настройки игрока (выбранный SSID, ошибочно введённый IP и т.п.).
+func get_step_text(objective: Dictionary) -> String:
+	var text := str(objective.get("text", ""))
+	match str(objective.get("type", "")):
+		"static_ip":
+			var network_interface := _objective_interface(objective)
+			if network_interface == null:
+				return text
+			var expected_ip := str(objective.get("ip", ""))
+			var current_ip := network_interface.ipv4_address.strip_edges()
+			if current_ip.is_empty() or current_ip == expected_ip:
+				return text
+			var current_network := _guide_network_for_ip(current_ip)
+			var expected_network := _guide_network_for_ip(expected_ip)
+			text += " Сейчас на %s указан %s" % [
+				network_interface.interface_name, current_ip
+			]
+			if not current_network.is_empty() \
+					and not expected_network.is_empty() \
+					and str(current_network.get("name", "")) \
+					!= str(expected_network.get("name", "")):
+				text += " — это %s, а нужен адрес %s." % [
+					_guide_network_label(current_network), expected_ip
+				]
+			else:
+				text += ", нужен %s." % expected_ip
+
+		"dhcp_config":
+			var dhcp_device := _device(str(objective.get("device", "")))
+			if dhcp_device == null:
+				return text
+			var expected_start := str(objective.get("start_ip", ""))
+			var current_start := dhcp_device.dhcp_start_ip.strip_edges()
+			if not current_start.is_empty() and current_start != expected_start:
+				text += " Сейчас Start IP: %s" % current_start
+				var current_network := _guide_network_for_ip(current_start)
+				var expected_network := _guide_network_for_ip(expected_start)
+				if not current_network.is_empty() \
+						and not expected_network.is_empty() \
+						and str(current_network.get("name", "")) \
+						!= str(expected_network.get("name", "")):
+					text += " — это %s, а нужен %s." % [
+						_guide_network_label(current_network), expected_start
+					]
+				else:
+					text += ", нужен %s." % expected_start
+
+		"wireless_config":
+			if not bool(objective.get("player_choice", false)):
+				return text
+			var match_device_id := str(objective.get("match_device", ""))
+			if not match_device_id.is_empty():
+				var source_device := _device(match_device_id)
+				var source_wireless := _wireless_settings_for_device(source_device)
+				if source_wireless == null \
+						or source_wireless.ssid.strip_edges().is_empty() \
+						or source_wireless.psk_passphrase.is_empty():
+					return "Сначала настройте %s: придумайте SSID, WPA2-PSK/AES и пароль." % (
+						source_device.device_name if source_device != null else "точку доступа"
+					)
+				var target_device := _device(str(objective.get("device", "")))
+				return "Настройте %s: SSID «%s» и пароль «%s» — те же, что на %s." % [
+					target_device.device_name if target_device != null else "клиент",
+					source_wireless.ssid.strip_edges(),
+					source_wireless.psk_passphrase,
+					source_device.device_name,
+				]
+			var own_wireless := _wireless_settings_for_objective(objective)
+			if own_wireless != null \
+					and not own_wireless.ssid.strip_edges().is_empty() \
+					and not own_wireless.psk_passphrase.is_empty():
+				text += " Сейчас задано: SSID «%s», пароль «%s»." % [
+					own_wireless.ssid.strip_edges(), own_wireless.psk_passphrase
+				]
+	return text
+
+
+func _objective_interface(objective: Dictionary) -> DeviceInterface:
+	var dev := _device(str(objective.get("device", "")))
+	if dev == null:
+		return null
+	var interface_name := str(objective.get("interface", ""))
+	if interface_name.is_empty():
+		return dev.get_primary_interface()
+	return dev.get_interface(interface_name)
+
+
+func _wireless_settings_for_device(dev: Device) -> WirelessSettings:
+	if dev == null:
+		return null
+	var network_interface := dev.get_wireless_interface(false)
+	if network_interface == null:
+		return null
+	return network_interface.wireless
+
+
+func _wireless_settings_for_objective(objective: Dictionary) -> WirelessSettings:
+	var dev := _device(str(objective.get("device", "")))
+	if dev == null:
+		return null
+	var interface_name := str(objective.get("interface", ""))
+	if interface_name.is_empty():
+		return _wireless_settings_for_device(dev)
+	var network_interface := dev.get_interface(interface_name)
+	if network_interface == null:
+		return null
+	return network_interface.wireless
+
+
+func _wireless_choice_error(wireless: WirelessSettings, objective: Dictionary) -> String:
+	if wireless == null:
+		return "Беспроводной интерфейс не найден."
+	if wireless.ssid.strip_edges().is_empty():
+		return "SSID не задан."
+	if wireless.authentication_mode != str(
+		objective.get("auth", WirelessSettings.AUTH_WPA2_PSK)
+	):
+		return "Нужна аутентификация WPA2-PSK."
+	if wireless.encryption_type != str(
+		objective.get("encryption", WirelessSettings.ENCRYPTION_AES)
+	):
+		return "Нужно шифрование AES."
+	if wireless.psk_passphrase.is_empty():
+		return "Пароль WPA2-PSK не задан."
+	return ""
+
+
+func _wireless_configs_match(a: WirelessSettings, b: WirelessSettings) -> bool:
+	if a == null or b == null:
+		return false
+	return a.ssid.strip_edges() == b.ssid.strip_edges() \
+		and a.authentication_mode == b.authentication_mode \
+		and a.encryption_type == b.encryption_type \
+		and a.psk_passphrase == b.psk_passphrase
+
+
+func _guide_network_prefix(value: String) -> String:
+	var raw := value.strip_edges()
+	if raw.contains("/"):
+		raw = raw.split("/")[0]
+	if not NetworkValidation.is_valid_ipv4(raw):
+		return ""
+	var parts := raw.split(".")
+	if parts.size() != 4:
+		return ""
+	return "%s.%s.%s" % [parts[0], parts[1], parts[2]]
+
+
+func _guide_network_for_ip(ip: String) -> Dictionary:
+	var prefix := _guide_network_prefix(ip)
+	if prefix.is_empty():
+		return {}
+	var networks = level_guide.get("networks", [])
+	if not networks is Array:
+		return {}
+	for entry in networks:
+		if not entry is Dictionary:
+			continue
+		if _guide_network_prefix(str(entry.get("subnet", ""))) == prefix:
+			return entry
+	return {}
+
+
+func _guide_network_for_device(device_id: String) -> Dictionary:
+	if device_id.is_empty():
+		return {}
+	var networks = level_guide.get("networks", [])
+	if not networks is Array:
+		return {}
+	for entry in networks:
+		if not entry is Dictionary:
+			continue
+		var device_ids = entry.get("devices", [])
+		if device_ids is Array and (device_ids as Array).has(device_id):
+			return entry
+	return {}
+
+
+func _guide_network_label(entry: Dictionary) -> String:
+	var name := str(entry.get("name", ""))
+	var subnet := str(entry.get("subnet", ""))
+	if name.is_empty():
+		return "сеть %s" % subnet
+	if name == "Транзит":
+		return "транзитная сеть (%s)" % subnet
+	return "сеть %s (%s)" % [name, subnet]
+
+
+func _guide_plan_short() -> String:
+	var networks = level_guide.get("networks", [])
+	if not networks is Array:
+		return ""
+	var parts: Array[String] = []
+	for entry in networks:
+		if not entry is Dictionary:
+			continue
+		var name := str(entry.get("name", ""))
+		var subnet := str(entry.get("subnet", ""))
+		if name.is_empty() or subnet.is_empty():
+			continue
+		parts.append("%s — %s" % [name, subnet])
+	return "; ".join(parts)
+
+
 # --- Подсказки ---
 
 func request_hint() -> Dictionary:
 	if objectives.is_empty():
 		return {"text": "В этом уровне нет шагов.", "target": {}}
 
+	# Если у игрока открыто окно устройства, сначала подсказываем по шагам
+	# этого устройства. Так подсказка помогает текущей работе, а не всегда
+	# возвращает к первому пункту списка.
+	var current_device := _current_open_device()
+	if current_device != null:
+		var current_device_id := _device_id(current_device)
+		for objective in objectives:
+			if objective is Dictionary \
+					and not evaluate_objective(objective) \
+					and _objective_related_to_device(objective, current_device_id):
+				return _hint_for_objective(objective)
+
 	for objective in objectives:
 		if objective is Dictionary and not evaluate_objective(objective):
 			return _hint_for_objective(objective)
 	return {"text": "Все шаги выполнены. Задание завершено!", "target": {}}
+
+
+func _current_open_device() -> Device:
+	if cable_panel == null:
+		return null
+	var window = cable_panel.current_device_window
+	if window == null or not is_instance_valid(window):
+		return null
+	if window is DeviceWindow and window.device is Device:
+		return window.device
+	return null
+
+
+func _objective_related_to_device(objective: Dictionary, device_id: String) -> bool:
+	if device_id.is_empty():
+		return false
+	if str(objective.get("device", "")) == device_id:
+		return true
+	if str(objective.get("from", "")) == device_id:
+		return true
+	if str(objective.get("to", "")) == device_id:
+		return true
+	if str(objective.get("from_device", "")) == device_id:
+		return true
+	if str(objective.get("to_device", "")) == device_id:
+		return true
+	if str(objective.get("match_device", "")) == device_id:
+		return true
+	var related_devices = objective.get("devices", [])
+	if related_devices is Array and (related_devices as Array).has(device_id):
+		return true
+
+	# Ping по IP тоже относится к устройству-цели.
+	var target := str(objective.get("target", "")).strip_edges()
+	if not target.is_empty():
+		var target_device := _device(device_id)
+		if target_device != null and _device_has_ip(target_device, target):
+			return true
+	return false
+
+
+func _device_has_ip(device: Device, address: String) -> bool:
+	if device == null:
+		return false
+	for network_interface in device.interfaces:
+		if network_interface.ipv4_address == address:
+			return true
+	return false
 
 
 func _hint_for_objective(objective: Dictionary) -> Dictionary:
@@ -1041,7 +1337,7 @@ func _hint_for_connection(objective: Dictionary) -> Dictionary:
 
 
 func _hint_for_wireless_security(
-	_objective: Dictionary,
+	objective: Dictionary,
 	from_device: Device,
 	to_device: Device
 ) -> Dictionary:
@@ -1051,6 +1347,10 @@ func _hint_for_wireless_security(
 	var client: Device = to_device if ap == from_device else from_device
 	if not ap.is_powered_on:
 		return _hint("Включите точку доступа %s." % ap.device_name, _world_target(ap))
+
+	var ap_wireless := _wireless_settings_for_device(ap)
+	var client_wireless := _wireless_settings_for_device(client)
+	var ap_error := _wireless_choice_error(ap_wireless, objective)
 
 	var fix_device := _wireless_device_to_fix(ap, client)
 	var window = _open_window(fix_device)
@@ -1075,10 +1375,42 @@ func _hint_for_wireless_security(
 		wireless_interface.interface_name if wireless_interface != null else "Wireless0"
 	)
 	window.show_config_interface(interface_name)
-	var page = window.config_panel.get_interface_page()
+	var page = null
+	if window.config_panel != null:
+		page = window.config_panel.get_interface_page()
+	var target := _window_node_target(window, page if page != null else window.config_panel)
+
+	if not ap_error.is_empty() or ap_wireless == null:
+		return _hint(
+			"Сначала настройте %s: %s Придумайте SSID и пароль, включите WPA2-PSK и AES." % [
+				ap.device_name,
+				ap_error if not ap_error.is_empty() else "нет беспроводных настроек.",
+			],
+			target
+		)
+
+	var client_ssid := ""
+	var client_password := ""
+	if client_wireless != null:
+		client_ssid = client_wireless.ssid.strip_edges()
+		client_password = client_wireless.psk_passphrase
+	var current_text := ""
+	if not client_ssid.is_empty() or not client_password.is_empty():
+		current_text = " Сейчас на %s: SSID «%s»%s." % [
+			client.device_name,
+			client_ssid if not client_ssid.is_empty() else "не задан",
+			(", пароль «%s»" % client_password)
+				if not client_password.is_empty() else "",
+		]
 	return _hint(
-		"Настройте SSID, WPA2-PSK и AES на %s. SSID и пароль должны совпадать у точки доступа и клиента." % fix_device.device_name,
-		_window_node_target(window, page if page != null else window.config_panel)
+		"На %s: SSID «%s», пароль «%s», WPA2-PSK/AES. На %s укажите те же SSID и пароль.%s" % [
+			ap.device_name,
+			ap_wireless.ssid.strip_edges(),
+			ap_wireless.psk_passphrase,
+			client.device_name,
+			current_text,
+		],
+		target
 	)
 
 
@@ -1106,12 +1438,13 @@ func _hint_for_static_ip(objective: Dictionary) -> Dictionary:
 	if network_interface == null:
 		return _hint("У устройства нет подходящего интерфейса.", _world_target(dev))
 
+	var problem := _static_ip_problem_text(objective, dev, network_interface)
 	var window = _open_window(dev)
 	if window == null:
-		return _hint(
-			"Кликните по %s, чтобы открыть окно устройства." % dev.device_name,
-			_world_target(dev)
-		)
+		var opening_text := "Кликните по %s, чтобы открыть окно устройства и вкладку Config." % dev.device_name
+		if not problem.is_empty():
+			opening_text += " " + problem
+		return _hint(opening_text, _world_target(dev))
 	if not dev.is_powered_on:
 		return _hint(
 			"Включите %s." % dev.device_name,
@@ -1122,19 +1455,83 @@ func _hint_for_static_ip(objective: Dictionary) -> Dictionary:
 
 	window.show_config_interface(network_interface.interface_name)
 	var page = window.config_panel.get_interface_page()
-	var hint_text := "Укажите статический IPv4-адрес %s и маску %s." % [
-		str(objective.get("ip", "")), str(objective.get("mask", "255.255.255.0"))
-	]
-	var gateway := str(objective.get("gateway", ""))
-	if not gateway.is_empty():
-		hint_text += " Шлюз: %s." % gateway
-	var dns := str(objective.get("dns", ""))
-	if not dns.is_empty():
-		hint_text += " DNS: %s." % dns
+	var target := _window_node_target(window, page if page != null else window.config_panel)
+
+	if network_interface.ipv4_mode != NetworkSettings.IPV4_STATIC:
+		return _hint(
+			"На %s переключите IPv4 в режим Static." % dev.device_name,
+			target
+		)
+
+	var required_mask := str(objective.get("mask", "255.255.255.0"))
+	var required_gateway := str(objective.get("gateway", ""))
+	var required_dns := str(objective.get("dns", ""))
+	var current_mask := network_interface.subnet_mask.strip_edges()
+
+	if not problem.is_empty():
+		var plan := _guide_plan_short()
+		if not plan.is_empty():
+			problem += " План сетей: %s." % plan
+		return _hint(problem, target)
+
+	var issues: Array[String] = []
+	if current_mask != required_mask:
+		issues.append("маска сейчас %s, нужна %s" % [current_mask, required_mask])
+	var current_gateway := dev.network_settings.gateway_ipv4.strip_edges()
+	if not required_gateway.is_empty() and current_gateway != required_gateway:
+		issues.append("шлюз сейчас %s, нужен %s" % [
+			current_gateway if not current_gateway.is_empty() else "не задан",
+			required_gateway,
+		])
+	var current_dns := dev.network_settings.dns_ipv4.strip_edges()
+	if not required_dns.is_empty() and current_dns != required_dns:
+		issues.append("DNS сейчас %s, нужен %s" % [
+			current_dns if not current_dns.is_empty() else "не задан",
+			required_dns,
+		])
+	if issues.is_empty():
+		return _hint("Проверьте адрес, маску, шлюз и DNS на %s." % dev.device_name, target)
 	return _hint(
-		hint_text,
-		_window_node_target(window, page if page != null else window.config_panel)
+		"На %s адрес верный, но %s." % [dev.device_name, "; ".join(issues)],
+		target
 	)
+
+
+func _static_ip_problem_text(
+	objective: Dictionary,
+	dev: Device,
+	network_interface: DeviceInterface
+) -> String:
+	var required_ip := str(objective.get("ip", ""))
+	var required_mask := str(objective.get("mask", "255.255.255.0"))
+	var current_ip := network_interface.ipv4_address.strip_edges()
+	if current_ip == required_ip:
+		return ""
+	if current_ip.is_empty():
+		return "Укажите на %s (%s) статический IPv4-адрес %s и маску %s." % [
+			dev.device_name, network_interface.interface_name, required_ip, required_mask
+		]
+	var current_network := _guide_network_for_ip(current_ip)
+	var expected_network := _guide_network_for_ip(required_ip)
+	if not current_network.is_empty() \
+			and not expected_network.is_empty() \
+			and str(current_network.get("name", "")) \
+			!= str(expected_network.get("name", "")):
+		return "Сейчас на %s (%s) стоит %s — это %s. Для %s нужен адрес %s." % [
+			dev.device_name,
+			network_interface.interface_name,
+			current_ip,
+			_guide_network_label(current_network),
+			_guide_network_label(expected_network),
+			required_ip,
+		]
+	return "Сейчас на %s (%s) стоит %s. Нужен адрес %s с маской %s." % [
+		dev.device_name,
+		network_interface.interface_name,
+		current_ip,
+		required_ip,
+		required_mask,
+	]
 
 
 func _hint_for_service(objective: Dictionary) -> Dictionary:
@@ -1351,12 +1748,67 @@ func _hint_for_wireless_config(objective: Dictionary) -> Dictionary:
 	if not interface_name.is_empty():
 		window.show_config_interface(interface_name)
 	var page = window.config_panel.get_interface_page()
+	var target := _window_node_target(window, page if page != null else window.config_panel)
+	var wireless := _wireless_settings_for_objective(objective)
+	if not bool(objective.get("player_choice", false)):
+		return _hint(
+			"Задайте SSID %s, WPA2-PSK и AES с паролем %s." % [
+				str(objective.get("ssid", "")),
+				str(objective.get("password", "")),
+			],
+			target
+		)
+
+	var match_device_id := str(objective.get("match_device", ""))
+	if not match_device_id.is_empty():
+		var source_device := _device(match_device_id)
+		var source_wireless := _wireless_settings_for_device(source_device)
+		var source_name := source_device.device_name if source_device != null else "точке доступа"
+		if source_wireless == null \
+				or not _wireless_choice_error(source_wireless, objective).is_empty():
+			return _hint(
+				"Сначала настройте %s. Придумайте SSID и пароль, включите WPA2-PSK/AES." % source_name,
+				_world_target(source_device) if source_device != null else {}
+			)
+		var current_text := ""
+		if wireless != null and not wireless.ssid.strip_edges().is_empty():
+			current_text = " Сейчас на %s: SSID «%s»%s." % [
+				dev.device_name,
+				wireless.ssid.strip_edges(),
+				(", пароль «%s»" % wireless.psk_passphrase)
+					if not wireless.psk_passphrase.is_empty() else "",
+			]
+		return _hint(
+			"На %s выбраны SSID «%s» и пароль «%s». На %s укажите те же значения и WPA2-PSK/AES.%s" % [
+				source_name,
+				source_wireless.ssid.strip_edges(),
+				source_wireless.psk_passphrase,
+				dev.device_name,
+				current_text,
+			],
+			target
+		)
+
+	var choice_error := _wireless_choice_error(wireless, objective)
+	var distinct_device_id := str(objective.get("distinct_ssid_from", ""))
+	if not distinct_device_id.is_empty() and wireless != null:
+		var distinct_wireless := _wireless_settings_for_device(_device(distinct_device_id))
+		var distinct_name := _device(distinct_device_id).device_name \
+			if _device(distinct_device_id) != null else "другой точкой доступа"
+		if distinct_wireless != null \
+				and distinct_wireless.ssid.strip_edges().to_lower() \
+				== wireless.ssid.strip_edges().to_lower():
+			choice_error = "SSID совпадает с %s. Для сети B придумайте другое имя." % distinct_name
+	if not choice_error.is_empty():
+		return _hint(
+			"На %s пока не хватает настроек: %s Придумайте SSID (например, OfficeA) и пароль, включите WPA2-PSK и AES." % [
+				dev.device_name, choice_error
+			],
+			target
+		)
 	return _hint(
-		"Задайте SSID %s, WPA2-PSK и AES с паролем %s." % [
-			str(objective.get("ssid", "")),
-			str(objective.get("password", "")),
-		],
-		_window_node_target(window, page if page != null else window.config_panel)
+		"Настройки %s выглядят корректно. Проверьте, что на клиенте указаны тот же SSID и пароль." % dev.device_name,
+		target
 	)
 
 
@@ -1399,10 +1851,27 @@ func _hint_for_dhcp_config(objective: Dictionary) -> Dictionary:
 		return _hint("Сервер для этого шага не найден.", {})
 	var window = _open_window(dev)
 	if window == null:
-		return _hint(
-			"Кликните по %s, чтобы открыть окно сервера." % dev.device_name,
-			_world_target(dev)
-		)
+		var opening_text := "Кликните по %s, чтобы открыть окно сервера и вкладку Services." % dev.device_name
+		var expected_start := str(objective.get("start_ip", ""))
+		var current_start := dev.dhcp_start_ip.strip_edges()
+		if current_start != expected_start and not current_start.is_empty():
+			var current_network := _guide_network_for_ip(current_start)
+			var expected_network := _guide_network_for_ip(expected_start)
+			if not current_network.is_empty() \
+					and not expected_network.is_empty() \
+					and str(current_network.get("name", "")) \
+					!= str(expected_network.get("name", "")):
+				opening_text += " Сейчас Start IP %s — это %s, а для %s нужен %s." % [
+					current_start,
+					_guide_network_label(current_network),
+					_guide_network_label(expected_network),
+					expected_start,
+				]
+			else:
+				opening_text += " Сейчас Start IP %s, а нужен %s." % [
+					current_start, expected_start
+				]
+		return _hint(opening_text, _world_target(dev))
 	if not dev.is_powered_on:
 		return _hint(
 			"Включите %s." % dev.device_name,
@@ -1418,15 +1887,59 @@ func _hint_for_dhcp_config(objective: Dictionary) -> Dictionary:
 	var target_node: Control = (
 		window.services_page.dhcp_start_edit if window.services_page != null else window.services_page
 	)
+	var target := _window_node_target(window, target_node)
+	var required_start := str(objective.get("start_ip", ""))
+	var required_mask := str(objective.get("mask", "255.255.255.0"))
+	var required_gateway := str(objective.get("gateway", ""))
+	var required_dns := str(objective.get("dns", ""))
+	var required_users := int(objective.get("users", -1))
+	var issues: Array[String] = []
+	if not dev.dhcp_service_enabled:
+		issues.append("служба DHCP выключена")
+	var current_start := dev.dhcp_start_ip.strip_edges()
+	if current_start != required_start:
+		if not current_start.is_empty():
+			var current_network := _guide_network_for_ip(current_start)
+			var expected_network := _guide_network_for_ip(required_start)
+			if not current_network.is_empty() \
+					and not expected_network.is_empty() \
+					and str(current_network.get("name", "")) \
+					!= str(expected_network.get("name", "")):
+				issues.append(
+					"Start IP %s — это %s, а для %s нужен %s" % [
+						current_start,
+						_guide_network_label(current_network),
+						_guide_network_label(expected_network),
+						required_start,
+					]
+				)
+			else:
+				issues.append("Start IP сейчас %s, нужен %s" % [current_start, required_start])
+		else:
+			issues.append("Start IP не задан, нужен %s" % required_start)
+	if dev.dhcp_subnet_mask != required_mask:
+		issues.append("маска сейчас %s, нужна %s" % [
+			dev.dhcp_subnet_mask, required_mask
+		])
+	if dev.dhcp_gateway != required_gateway:
+		issues.append("шлюз сейчас %s, нужен %s" % [
+			dev.dhcp_gateway if not dev.dhcp_gateway.is_empty() else "не задан",
+			required_gateway,
+		])
+	if dev.dhcp_dns != required_dns:
+		issues.append("DNS сейчас %s, нужен %s" % [
+			dev.dhcp_dns if not dev.dhcp_dns.is_empty() else "не задан",
+			required_dns,
+		])
+	if required_users >= 0 and dev.dhcp_max_users != required_users:
+		issues.append("Maximum Users сейчас %d, нужно %d" % [
+			dev.dhcp_max_users, required_users
+		])
+	if issues.is_empty():
+		return _hint("Проверьте, что DHCP включён и пул адресов сохранён.", target)
 	return _hint(
-		"Включите DHCP: Start IP %s, маска %s, шлюз %s, DNS %s, Maximum Users %s." % [
-			str(objective.get("start_ip", "")),
-			str(objective.get("mask", "255.255.255.0")),
-			str(objective.get("gateway", "")),
-			str(objective.get("dns", "")),
-			str(objective.get("users", "")),
-		],
-		_window_node_target(window, target_node)
+		"На %s проверьте DHCP: %s." % [dev.device_name, "; ".join(issues)],
+		target
 	)
 
 
@@ -1448,6 +1961,7 @@ func _hint_for_dhcp_lease(objective: Dictionary) -> Dictionary:
 	if first_failed == null:
 		return _hint("Все клиенты уже получили адреса по DHCP.", {})
 
+	var expected_network := _guide_network_for_device(_device_id(first_failed))
 	var server := NetworkSimulator.find_local_dhcp_server(first_failed, true)
 	if server == null:
 		server = NetworkSimulator.find_local_dhcp_server(first_failed, false)
@@ -1496,10 +2010,12 @@ func _hint_for_dhcp_lease(objective: Dictionary) -> Dictionary:
 
 	var window = _open_window(first_failed)
 	if window == null:
-		return _hint(
-			"Кликните по %s, чтобы открыть окно устройства." % first_failed.device_name,
-			_world_target(first_failed)
-		)
+		var opening_text := "Кликните по %s, чтобы открыть окно устройства." % first_failed.device_name
+		if not expected_network.is_empty():
+			opening_text += " %s должен получить адрес из %s." % [
+				first_failed.device_name, _guide_network_label(expected_network)
+			]
+		return _hint(opening_text, _world_target(first_failed))
 	if not first_failed.is_powered_on:
 		return _hint(
 			"Включите %s." % first_failed.device_name,
@@ -1509,11 +2025,25 @@ func _hint_for_dhcp_lease(objective: Dictionary) -> Dictionary:
 		return _hint("Перейдите на вкладку Config.", _window_node_target(window, window.tab_config))
 
 	var failed_interface := first_failed.get_primary_interface()
+	var failed_text := "Проверьте, что интерфейс в режиме DHCP и что есть рабочий путь до DHCP-сервера."
+	if not expected_network.is_empty():
+		failed_text = "На %s включите DHCP: устройство должно получить адрес из %s." % [
+			first_failed.device_name, _guide_network_label(expected_network)
+		]
 	if failed_interface != null:
 		window.show_config_interface(failed_interface.interface_name)
+		var current_ip := failed_interface.ipv4_address.strip_edges()
+		var current_network := _guide_network_for_ip(current_ip)
+		if not current_network.is_empty() \
+				and not expected_network.is_empty() \
+				and str(current_network.get("name", "")) \
+				!= str(expected_network.get("name", "")):
+			failed_text += " Сейчас указан %s — это %s." % [
+				current_ip, _guide_network_label(current_network)
+			]
 	var page = window.config_panel.get_interface_page()
 	return _hint(
-		"Проверьте, что интерфейс в режиме DHCP и что есть рабочий путь до DHCP-сервера.",
+		failed_text,
 		_window_node_target(window, page if page != null else window.config_panel)
 	)
 
@@ -1581,10 +2111,34 @@ func _hint_for_ping(objective: Dictionary) -> Dictionary:
 			var resolved := NetworkSimulator.resolve_hostname(dev, target_address)
 			if not bool(resolved.get("ok", false)):
 				return _hint_for_dns_failure(dev, target_address)
-		return _hint(
-			"Пакет не прошёл. Проверьте питание, кабели и адреса, затем повторите ping %s." % target_address,
-			_world_target(dev)
-		)
+		var failed_text := "Пакет не прошёл. Проверьте питание, кабели и адреса, затем повторите ping %s." % target_address
+		var source_interface := dev.get_primary_interface()
+		var expected_network := _guide_network_for_device(_device_id(dev))
+		if source_interface != null:
+			var source_ip := source_interface.ipv4_address.strip_edges()
+			if not source_ip.is_empty():
+				var source_network := _guide_network_for_ip(source_ip)
+				if not expected_network.is_empty():
+					failed_text += " Сейчас у %s адрес %s" % [dev.device_name, source_ip]
+					if not source_network.is_empty() \
+							and str(source_network.get("name", "")) \
+							!= str(expected_network.get("name", "")):
+						failed_text += " — это %s, а нужен адрес из %s." % [
+							_guide_network_label(source_network),
+							_guide_network_label(expected_network),
+						]
+					else:
+						failed_text += ", нужен адрес из %s." % _guide_network_label(expected_network)
+			elif not expected_network.is_empty():
+				failed_text += " У %s должен быть адрес из %s." % [
+					dev.device_name, _guide_network_label(expected_network)
+				]
+		var target_network := _guide_network_for_ip(target_address)
+		if not target_network.is_empty():
+			failed_text += " Цель %s находится в %s." % [
+				target_address, _guide_network_label(target_network)
+			]
+		return _hint(failed_text, _world_target(dev))
 
 	var window = _open_window(dev)
 	if window == null:
