@@ -69,6 +69,7 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_cable_pressed")
 icon = ExtResource("3_crossover")
 
 [node name="ButtonWireless" type="Button" parent="PanelContainer/HBoxContainer" unique_id=447535527]
+visible = false
 custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 size_flags_vertical = 4

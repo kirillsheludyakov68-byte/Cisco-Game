@@ -24,6 +24,9 @@ signal cable_selected(cable_type: int)
 func _ready() -> void:
 	_register_button(NetworkSimulator.CableType.STRAIGHT, $PanelContainer/HBoxContainer/ButtonStraight)
 	_register_button(NetworkSimulator.CableType.CROSSOVER, $PanelContainer/HBoxContainer/ButtonCrossover)
+	# Кнопка беспроводного кабеля скрыта в сцене: Wi-Fi теперь настраивается
+	# через точку доступа и настройки клиента. Регистрацию и CableType.WIRELESS
+	# оставляем для совместимости уровней и автоматических беспроводных связей.
 	_register_button(NetworkSimulator.CableType.WIRELESS, $PanelContainer/HBoxContainer/ButtonWireless)
 	_register_button(NetworkSimulator.CableType.FIBER, $PanelContainer/HBoxContainer/ButtonFiber)
 	ContextHelp.attach_to_row(

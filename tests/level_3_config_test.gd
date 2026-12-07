@@ -31,6 +31,26 @@ func _test_level_3() -> void:
 		NetworkSimulator.connections.size() == 15,
 		"Level 3 must start with 15 pre-wired cables between wired devices."
 	)
+
+	var cable_panel = level.get_node_or_null("CablePanel")
+	_expect(cable_panel != null, "Level 3 must expose the cable panel.")
+	if cable_panel != null:
+		var wireless_button: Button = cable_panel.get_cable_button(
+			NetworkSimulator.CableType.WIRELESS
+		)
+		_expect(wireless_button != null, "Wireless cable data must stay registered.")
+		if wireless_button != null:
+			_expect(
+				not wireless_button.visible,
+				"Wireless cable must be hidden from the selection panel."
+			)
+		var straight_button: Button = cable_panel.get_cable_button(
+			NetworkSimulator.CableType.STRAIGHT
+		)
+		_expect(
+			straight_button != null and straight_button.visible,
+			"Straight cable must stay visible in the cable panel."
+		)
 	for pair in [
 		["router0", "sw0"],
 		["sw0", "server0"],
