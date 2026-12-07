@@ -37,6 +37,12 @@ func setup(dev: Device, iface: DeviceInterface) -> void:
 
 func refresh() -> void:
 	_updating = true
+	# Аренда могла быть выдана после открытия страницы: например,
+	# DHCP-сервер настроили в соседнем окне. Перечитываем её до того,
+	# как заполнять поля, чтобы адрес не оставался пустым.
+	_refresh_dhcp_leases()
+	if device != null and network_interface != null:
+		network_interface = device.get_interface(network_interface.interface_name)
 	clear_field_errors()
 	_set_status("")
 
@@ -115,10 +121,24 @@ func _connect_signals() -> void:
 func _on_ipv4_mode_toggled(pressed: bool, mode: String) -> void:
 	if _updating or not pressed or device == null or network_interface == null:
 		return
+	_updating = true
 	device.set_interface_ipv4_mode(network_interface.interface_name, mode)
-	_set_ipv4_editable(mode == NetworkSettings.IPV4_STATIC)
+	network_interface = device.get_interface(network_interface.interface_name)
+	_updating = false
+	refresh()
 	if mode == NetworkSettings.IPV4_DHCP:
-		_set_status("Режим IPv4: DHCP. Получение адреса по DHCP не моделируется.", false, true)
+		if network_interface != null and NetworkValidation.is_valid_ipv4(network_interface.ipv4_address):
+			_set_status(
+				"Режим IPv4: DHCP. Получен адрес %s." % network_interface.ipv4_address,
+				false,
+				true
+			)
+		else:
+			_set_status(
+				"Режим IPv4: DHCP. Ожидание аренды от DHCP-сервера.",
+				false,
+				false
+			)
 	else:
 		_set_status("Режим IPv4: Static.", false, true)
 
@@ -219,6 +239,12 @@ func _set_ipv4_field_errors(ipv4_error: bool, mask_error: bool) -> void:
 
 func _set_ipv6_field_error(ipv6_error: bool) -> void:
 	ConfigStyles.mark_line_edit_error(ipv6_edit, ipv6_error)
+
+
+func _refresh_dhcp_leases() -> void:
+	var simulator = get_node_or_null("/root/NetworkSimulator")
+	if simulator != null and simulator.has_method("refresh_dhcp_leases"):
+		simulator.refresh_dhcp_leases()
 
 
 func _set_status(text: String, is_error: bool = false, success: bool = false) -> void:

@@ -76,6 +76,30 @@ vertical_alignment = 1
 layout_mode = 2
 size_flags_horizontal = 3
 
+[node name="IPv4AddressLabel" type="Label" parent="Root/VBox/BodyScroll/Body/Fields"]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+text = "IPv4 Address"
+vertical_alignment = 1
+
+[node name="IPv4AddressEdit" type="LineEdit" parent="Root/VBox/BodyScroll/Body/Fields"]
+layout_mode = 2
+size_flags_horizontal = 3
+editable = false
+placeholder_text = "Полученный по DHCP адрес"
+
+[node name="SubnetMaskLabel" type="Label" parent="Root/VBox/BodyScroll/Body/Fields"]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+text = "Subnet Mask"
+vertical_alignment = 1
+
+[node name="SubnetMaskEdit" type="LineEdit" parent="Root/VBox/BodyScroll/Body/Fields"]
+layout_mode = 2
+size_flags_horizontal = 3
+editable = false
+placeholder_text = "255.255.255.0"
+
 [node name="IPv4Block" parent="Root/VBox/BodyScroll/Body" instance=ExtResource("2_block")]
 layout_mode = 2
 title_text = "Gateway/DNS IPv4"

@@ -77,11 +77,11 @@ func refresh() -> void:
 	if not is_inside_tree():
 		return
 
-	var simulator = get_node_or_null("/root/NetworkSimulator")
-	if simulator != null and simulator.has_method("refresh_dhcp_leases"):
-		simulator.refresh_dhcp_leases()
-
+	# Сначала обновляем аренды, затем перечитываем интерфейс. Флаг _updating
+	# обязателен: изменение конфигурации устройства не должно запускать
+	# повторный refresh из обработчика сигнала.
 	_updating = true
+	_refresh_dhcp_leases()
 	_populate_interfaces()
 	_sync_controls()
 	_updating = false
@@ -286,14 +286,12 @@ func _on_ipv4_mode_toggled(pressed: bool, mode: String) -> void:
 	_updating = true
 	device.set_interface_ipv4_mode(network_interface.interface_name, mode)
 	device.set_ipv4_mode(mode)
-	if mode == NetworkSettings.IPV4_DHCP:
-		var simulator = get_node_or_null("/root/NetworkSimulator")
-		if simulator != null and simulator.has_method("refresh_dhcp_leases"):
-			simulator.refresh_dhcp_leases()
+	_refresh_dhcp_leases()
+	network_interface = device.get_interface(network_interface.interface_name)
 	_sync_controls()
 	_updating = false
 	if mode == NetworkSettings.IPV4_DHCP:
-		if NetworkValidation.is_valid_ipv4(network_interface.ipv4_address):
+		if network_interface != null and NetworkValidation.is_valid_ipv4(network_interface.ipv4_address):
 			_set_status(
 				"Режим IPv4: DHCP. Получен адрес %s." % network_interface.ipv4_address,
 				false,
@@ -456,6 +454,12 @@ func _clear_field_errors() -> void:
 	]:
 		ConfigStyles.mark_line_edit_error(edit, false)
 		ConfigStyles.set_line_edit_editable(edit, edit.editable)
+
+
+func _refresh_dhcp_leases() -> void:
+	var simulator = get_node_or_null("/root/NetworkSimulator")
+	if simulator != null and simulator.has_method("refresh_dhcp_leases"):
+		simulator.refresh_dhcp_leases()
 
 
 func _set_status(text: String, is_error: bool = false, success: bool = false) -> void:

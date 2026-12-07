@@ -35,6 +35,11 @@ func setup(dev: Device, iface: DeviceInterface, _module_name: String = "") -> vo
 
 func refresh() -> void:
 	_updating = true
+	# Перечитываем DHCP-аренду: она могла появиться после настройки сервера
+	# или после включения режима DHCP на другой странице.
+	_refresh_dhcp_leases()
+	if device != null and network_interface != null:
+		network_interface = device.get_interface(network_interface.interface_name)
 	clear_field_errors()
 	_set_status("")
 
@@ -122,6 +127,12 @@ func _set_field_errors(ipv4_error: bool, mask_error: bool, ipv6_error: bool) -> 
 
 func clear_field_errors() -> void:
 	_set_field_errors(false, false, false)
+
+
+func _refresh_dhcp_leases() -> void:
+	var simulator = get_node_or_null("/root/NetworkSimulator")
+	if simulator != null and simulator.has_method("refresh_dhcp_leases"):
+		simulator.refresh_dhcp_leases()
 
 
 func _set_status(text: String, is_error: bool = false, success: bool = false) -> void:

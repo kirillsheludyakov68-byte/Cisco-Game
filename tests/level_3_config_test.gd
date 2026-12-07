@@ -379,6 +379,52 @@ func _test_level_3() -> void:
 	var tablet_ip: String = tablet0.get_primary_interface().ipv4_address
 	_expect(pc0_ip.begins_with("83.16.0."), "PC0 must receive an address from Server0.")
 	_expect(tablet_ip.begins_with("83.16.0."), "Tablet0 must receive an address from Server0.")
+	_expect(
+		pc0.network_settings.ipv4_mode == NetworkSettings.IPV4_DHCP,
+		"DHCP selected on a port must also update the global IPv4 mode."
+	)
+
+	# Страница Config → Settings должна показывать ту же аренду и тот же
+	# режим, что и страница порта, а переключатель DHCP/Static должен
+	# менять режим выбранного интерфейса.
+	var settings_page = load("res://scenes/GlobalSettingsPage.tscn").instantiate()
+	add_child(settings_page)
+	settings_page.setup(pc0)
+	await get_tree().process_frame
+	var settings_address: LineEdit = settings_page.get_node(
+		"Root/VBox/BodyScroll/Body/Fields/IPv4AddressEdit"
+	)
+	_expect(
+		settings_address.text == pc0_ip,
+		"Global Settings must display the DHCP lease assigned to the port."
+	)
+	_expect(
+		settings_page.ipv4_block.get_mode() == NetworkSettings.IPV4_DHCP,
+		"Global Settings must show DHCP for the selected interface."
+	)
+
+	settings_page._on_ipv4_mode_selected(NetworkSettings.IPV4_STATIC)
+	_expect(
+		pc0.get_primary_interface().ipv4_mode == NetworkSettings.IPV4_STATIC,
+		"Global Settings must switch the selected interface to Static."
+	)
+	_expect(
+		pc0.network_settings.ipv4_mode == NetworkSettings.IPV4_STATIC,
+		"Global Settings must update the device-wide IPv4 mode."
+	)
+
+	settings_page._on_ipv4_mode_selected(NetworkSettings.IPV4_DHCP)
+	NetworkSimulator.refresh_dhcp_leases()
+	_expect(
+		pc0.get_primary_interface().ipv4_mode == NetworkSettings.IPV4_DHCP,
+		"Global Settings must switch the selected interface back to DHCP."
+	)
+	_expect(
+		settings_address.text == pc0_ip,
+		"Global Settings must keep showing the DHCP lease after switching back."
+	)
+	settings_page.queue_free()
+	await get_tree().process_frame
 
 	_connect(level, router0, switch0, NetworkSimulator.CableType.STRAIGHT)
 	_connect(level, router0, router1, NetworkSimulator.CableType.FIBER)

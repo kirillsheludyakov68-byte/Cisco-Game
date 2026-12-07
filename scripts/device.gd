@@ -468,9 +468,19 @@ func set_interface_ipv4_mode(interface_name: String, mode: String) -> void:
 	if mode != NetworkSettings.IPV4_DHCP and mode != NetworkSettings.IPV4_STATIC:
 		return
 	var iface := get_interface(interface_name)
-	if iface == null or iface.ipv4_mode == mode:
+	if iface == null:
+		return
+	# В модели устройства есть и режим интерфейса, и общий IPv4-режим.
+	# Раньше они менялись независимо: DHCP на порту не отражался в
+	# Global Settings, а переключатель там продолжал показывать Static.
+	# Держим оба значения синхронными, чтобы все страницы Config
+	# отображали одно и то же состояние.
+	var interface_changed := iface.ipv4_mode != mode
+	var settings_changed := network_settings.ipv4_mode != mode
+	if not interface_changed and not settings_changed:
 		return
 	iface.ipv4_mode = mode
+	network_settings.ipv4_mode = mode
 	configuration_changed.emit()
 
 
