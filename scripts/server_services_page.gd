@@ -782,7 +782,11 @@ func _update_status_summary() -> void:
 
 # --- HTTP ------------------------------------------------------------------
 
-func _on_http_toggled(use_https: bool, enabled: bool) -> void:
+# _make_on_off передаёт первым аргументом состояние On/Off, а
+# забинженный протокол (HTTP/HTTPS) приходит вторым. Раньше порядок был
+# обратным, поэтому нажатие HTTP выключало HTTPS, а выключение HTTPS
+# включало HTTP.
+func _on_http_toggled(enabled: bool, use_https: bool) -> void:
 	if _updating or device == null:
 		return
 	device.set_http_service(enabled, use_https)

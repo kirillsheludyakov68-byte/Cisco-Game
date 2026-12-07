@@ -246,6 +246,43 @@ func _test_level_3() -> void:
 	server0.set_dhcp_service(true)
 	_expect(level.evaluate_objective(objectives["dhcp_server0"]), "Server0 DHCP objective must complete.")
 
+	# Кнопки On/Off для HTTP и HTTPS должны менять именно свой протокол:
+	# HTTP On не должен выключать HTTPS, а HTTPS Off не должен включать HTTP.
+	var services_page := ServerServicesPage.new()
+	add_child(services_page)
+	server0.set_http_service(false, false)
+	server0.set_http_service(false, true)
+	services_page.setup(server0)
+
+	services_page._toggle_pairs["http"]["on"].button_pressed = true
+	_expect(server0.http_service_enabled, "HTTP On must enable HTTP.")
+	_expect(not server0.https_service_enabled, "HTTP On must not change HTTPS.")
+	_expect(
+		level.evaluate_objective(objectives["http_service"]),
+		"HTTP objective must complete after HTTP On."
+	)
+	services_page._toggle_pairs["http"]["off"].button_pressed = true
+	_expect(not server0.http_service_enabled, "HTTP Off must disable HTTP.")
+	_expect(
+		not level.evaluate_objective(objectives["http_service"]),
+		"HTTP objective must be incomplete after HTTP Off."
+	)
+
+	services_page._toggle_pairs["https"]["on"].button_pressed = true
+	_expect(server0.https_service_enabled, "HTTPS On must enable HTTPS.")
+	_expect(not server0.http_service_enabled, "HTTPS On must not change HTTP.")
+	_expect(
+		level.evaluate_objective(objectives["https_service"]),
+		"HTTPS objective must complete after HTTPS On."
+	)
+	services_page._toggle_pairs["https"]["off"].button_pressed = true
+	_expect(not server0.https_service_enabled, "HTTPS Off must disable HTTPS.")
+	_expect(
+		not level.evaluate_objective(objectives["https_service"]),
+		"HTTPS objective must be incomplete after HTTPS Off."
+	)
+	services_page.queue_free()
+
 	server0.set_http_service(true, false)
 	_expect(level.evaluate_objective(objectives["http_service"]), "Server0 HTTP objective must complete.")
 	server0.set_http_file("index.html", "<h1>Корпоративный web-сервер!</h1>")
