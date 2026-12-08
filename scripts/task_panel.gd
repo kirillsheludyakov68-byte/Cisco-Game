@@ -321,6 +321,22 @@ func _update_reveal_button() -> void:
 	reveal_step_button.text = "Подсказать следующий шаг"
 
 
+func _input(event: InputEvent) -> void:
+	# Отпускание кнопки мыши может произойти вне заголовка (например, над
+	# содержимым карточки). Если не сбросить флаг здесь, следующее движение
+	# курсора снова начнёт тащить карточку и кнопка сворачивания «уедет»
+	# из-под курсора до клика.
+	if event is InputEventMouseButton \
+			and event.button_index == MOUSE_BUTTON_LEFT \
+			and not event.pressed:
+		_dragging = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_dragging = false
+
+
 func _on_header_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
@@ -366,8 +382,9 @@ func _fit_task_card() -> void:
 	if task_card == null:
 		return
 	var card_size := task_card.get_combined_minimum_size()
-	card_size.x = maxf(card_size.x, 480.0)
 	var viewport_size := get_viewport().get_visible_rect().size
+	var max_width := maxf(320.0, viewport_size.x - 24.0)
+	card_size.x = clampf(maxf(card_size.x, 480.0), minf(480.0, max_width), max_width)
 	card_size.y = minf(card_size.y, maxf(240.0, viewport_size.y - 24.0))
 	task_card.size = card_size
 

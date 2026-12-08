@@ -48,6 +48,66 @@ func _test_level_11_guide() -> void:
 	_expect(task_panel.guide_overlay.visible, "The guide must reopen while the level is running.")
 	task_panel.guide_close_button.pressed.emit()
 
+	# Панель задания: сворачивание и сброс перетаскивания.
+	_expect(task_panel.content.visible, "The task card content must be visible initially.")
+	task_panel.collapse_button.pressed.emit()
+	_expect(
+		task_panel._collapsed and not task_panel.content.visible,
+		"The collapse button must hide the task card content."
+	)
+	_expect(
+		task_panel.collapse_button.text == "▸",
+		"The collapse button must switch to the expand icon."
+	)
+	task_panel.collapse_button.pressed.emit()
+	_expect(
+		not task_panel._collapsed and task_panel.content.visible,
+		"The collapse button must show the task card content again."
+	)
+	task_panel._dragging = true
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	task_panel._input(release)
+	_expect(
+		not task_panel._dragging,
+		"Releasing the mouse outside the header must stop task card dragging."
+	)
+
+	# Прозрачная область подсказки не должна перехватывать клики по карточке.
+	for path in [
+		"HintWidget/VBox",
+		"HintWidget/VBox/Header",
+		"HintWidget/VBox/HintPanel/Margin",
+	]:
+		var hint_node := task_panel.get_node_or_null(path)
+		_expect(hint_node != null, "Missing hint widget node: " + path)
+		if hint_node != null:
+			_expect(
+				hint_node.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+				"Hint widget spacer must ignore mouse input: " + path
+			)
+
+	# Клик по устройству под карточкой задания не должен открывать устройство.
+	# В headless-режиме Godot не обновляет gui_get_hovered_control(), поэтому
+	# подставляем тестовую обёртку с тем же обработчиком, но с имитацией
+	# курсора над интерфейсом.
+	var guard_device = load("res://scenes/Device.tscn").instantiate()
+	guard_device.set_script(load("res://tests/device_gui_click_guard.gd"))
+	add_child(guard_device)
+	await get_tree().process_frame
+	var guarded_clicks := [0]
+	guard_device.device_clicked.connect(func(_device): guarded_clicks[0] += 1)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	guard_device._on_click_area_input_event(null, click, 0)
+	_expect(
+		guarded_clicks[0] == 0,
+		"A device must not react to a click that landed on the interface."
+	)
+	guard_device.queue_free()
+
 	var objectives: Dictionary = {}
 	for objective in level.objectives:
 		if objective is Dictionary:

@@ -309,9 +309,25 @@ func _fit_sprite_to_collision() -> void:
 	sprite.scale = Vector2(ratio, ratio)
 
 func _on_click_area_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		print("Клик по устройству: ", device_name)
-		device_clicked.emit(self)
+	if not (event is InputEventMouseButton):
+		return
+	if not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	# Physics picking не учитывает интерфейс автоматически: без этой проверки
+	# клик по перетаскиваемой панели задания или другому окну может открыть
+	# устройство, которое находится под ним.
+	if _is_pointer_over_gui():
+		return
+	print("Клик по устройству: ", device_name)
+	device_clicked.emit(self)
+
+
+func _is_pointer_over_gui() -> bool:
+	var viewport := get_viewport()
+	if viewport == null:
+		return false
+	return viewport.gui_get_hovered_control() != null
+
 
 func _on_mouse_entered() -> void:
 	if sprite:

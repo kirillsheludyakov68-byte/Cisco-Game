@@ -103,6 +103,7 @@ theme_override_constants/separation = 6
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
+clip_text = true
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_font_sizes/font_size = 17
 text = "Задание"
@@ -237,11 +238,13 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 theme_override_constants/separation = 6
 
 [node name="Header" type="HBoxContainer" parent="HintWidget/VBox"]
 layout_mode = 2
 size_flags_vertical = 0
+mouse_filter = 2
 alignment = 2
 theme_override_constants/separation = 6
 
@@ -277,6 +280,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_hint")
 
 [node name="Margin" type="MarginContainer" parent="HintWidget/VBox/HintPanel"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/margin_left = 10
 theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 10
