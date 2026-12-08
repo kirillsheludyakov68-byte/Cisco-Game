@@ -2,10 +2,10 @@ class_name MenuStyles
 extends RefCounted
 
 const BG := Color("#f7fbff")
-const BLUE := Color("#1565c0")
-const BLUE_HOVER := Color("#1a73c9")
+const BLUE := Color("#1a73c9")
+const BLUE_HOVER := Color("#1976d2")
 const BLUE_PRESSED := Color("#0d4f9c")
-const BLUE_DARK := Color("#0a3b73")
+const BLUE_DARK := Color("#124f8c")
 const YELLOW := Color("#f5c518")
 const YELLOW_HOVER := Color("#ffd84a")
 const YELLOW_PRESSED := Color("#d9a900")
@@ -18,20 +18,20 @@ const GRAY := Color("#c9d6e5")
 const GRAY_HOVER := Color("#dce6f2")
 const GRAY_PRESSED := Color("#b0c2d6")
 const GRAY_DARK := Color("#5b7088")
-const DANGER := Color("#b3261e")
-const DANGER_HOVER := Color("#c7382f")
+const DANGER := Color("#b93127")
+const DANGER_HOVER := Color("#c73a30")
 const DANGER_PRESSED := Color("#8f1d18")
 const DANGER_DARK := Color("#6e130f")
-const SECONDARY_BG := Color("#e8eef6")
-const SECONDARY_HOVER := Color("#d8e6f4")
-const SECONDARY_PRESSED := Color("#c4d8ea")
-const SECONDARY_BORDER := Color("#4e6a85")
-const SECONDARY_TEXT := Color("#142b42")
+const SECONDARY_BG := Color("#e4ebf3")
+const SECONDARY_HOVER := Color("#d6e4f1")
+const SECONDARY_PRESSED := Color("#c4d7e8")
+const SECONDARY_BORDER := Color("#58738f")
+const SECONDARY_TEXT := Color("#24405a")
 const DISABLED_BG := Color("#e6ebf0")
 const DISABLED_BORDER := Color("#9aa8b7")
-const DISABLED_TEXT := Color("#566577")
+const DISABLED_TEXT := Color("#5f6d7c")
 const TEXT_DARK := Color("#123a63")
-const TEXT_MUTED := Color("#455a70")
+const TEXT_MUTED := Color("#506478")
 
 
 static func panel_style(
@@ -131,7 +131,7 @@ static func apply_flat_help_button(button: Button) -> void:
 	)
 	button.add_theme_stylebox_override(
 		"hover",
-		_flat_help_style(Color("#e8f3ff"), Color("#1565c0"))
+		_flat_help_style(Color("#e8f3ff"), Color("#1a73c9"))
 	)
 	button.add_theme_stylebox_override(
 		"pressed",
@@ -192,9 +192,9 @@ static func apply_level_tile(
 		hover_bg = YELLOW_HOVER
 		pressed_bg = YELLOW_PRESSED
 		border = YELLOW_DARK
-		font_color = Color("#3a2c00")
-		outline = Color.TRANSPARENT
-		outline_size = 0
+		font_color = Color.WHITE
+		outline = Color("#3d2f00")
+		outline_size = 6
 	elif difficulty == "hard":
 		bg = RED
 		hover_bg = RED_HOVER
