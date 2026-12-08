@@ -29,6 +29,10 @@ func _test_slot_mapping() -> void:
 		"Slot 1 must open the first level."
 	)
 	_expect(
+		LevelCatalog.get_scene_path(2) == "res://scenes/level_2_easy.tscn",
+		"Slot 2 must open the second easy level."
+	)
+	_expect(
 		LevelCatalog.get_scene_path(6) == "res://scenes/level_6.tscn",
 		"Slot 6 must open the medium level."
 	)
@@ -36,17 +40,22 @@ func _test_slot_mapping() -> void:
 		LevelCatalog.get_scene_path(11) == "res://scenes/level_11.tscn",
 		"Slot 11 must open the hard level."
 	)
-	for slot in [1, 6, 11]:
+	for slot in [1, 2, 6, 11]:
 		_expect(LevelCatalog.has_level(slot), "Slot %d must be playable." % slot)
 		_expect(
 			ResourceLoader.exists(LevelCatalog.get_scene_path(slot)),
 			"Slot %d scene must exist." % slot
 		)
-	for slot in [2, 3, 4, 5, 7, 8, 9, 10, 12, 13, 14, 15]:
+	for slot in [3, 4, 5, 7, 8, 9, 10, 12, 13, 14, 15]:
 		_expect(not LevelCatalog.has_level(slot), "Slot %d must stay locked." % slot)
 	_expect(LevelCatalog.get_level_id(1) == "1", "Slot 1 must use progress id 1.")
+	_expect(LevelCatalog.get_level_id(2) == "4", "Slot 2 must use progress id 4.")
 	_expect(LevelCatalog.get_level_id(6) == "2", "Slot 6 must reuse progress id 2.")
 	_expect(LevelCatalog.get_level_id(11) == "3", "Slot 11 must reuse progress id 3.")
+	_expect(
+		LevelCatalog.get_level_title(2).contains("сети"),
+		"Slot 2 must describe the single-subnet scenario."
+	)
 	_expect(
 		LevelCatalog.get_level_title(6).contains("Беспровод"),
 		"Slot 6 must describe the wireless scenario."
@@ -162,11 +171,17 @@ func _test_level_select_grid() -> void:
 		var tile6 := grid.get_child(5) as Button
 		var tile11 := grid.get_child(10) as Button
 		_expect(tile1.text == "1", "First tile must be level 1.")
+		_expect(tile2.text == "2", "Second tile must be level 2.")
 		_expect(tile6.text == "6", "Second row must start with level 6.")
 		_expect(tile11.text == "11", "Third row must start with level 11.")
+		_expect(str(tile2.get_meta("level_id")) == "4", "Slot 2 must use level 4 progress.")
 		_expect(str(tile6.get_meta("level_id")) == "2", "Slot 6 must keep level 2 progress.")
 		_expect(str(tile11.get_meta("level_id")) == "3", "Slot 11 must keep level 3 progress.")
-		_expect(tile2.disabled, "Unimplemented easy slots must stay locked.")
+		_expect(not tile2.disabled, "Second easy slot must be playable.")
+		_expect(
+			(tile2.get_theme_stylebox("normal") as StyleBoxFlat).bg_color == MenuStyles.BLUE,
+			"Slot 2 must be blue."
+		)
 		_expect(
 			(tile6.get_theme_stylebox("normal") as StyleBoxFlat).bg_color == MenuStyles.YELLOW,
 			"Slot 6 must be yellow."

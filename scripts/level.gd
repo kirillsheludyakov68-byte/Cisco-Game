@@ -864,6 +864,7 @@ func get_step_text(objective: Dictionary) -> String:
 				return text
 			var current_network := _guide_network_for_ip(current_ip)
 			var expected_network := _guide_network_for_ip(expected_ip)
+			var expected_mask := str(objective.get("mask", "255.255.255.0"))
 			text += " Сейчас на %s указан %s" % [
 				network_interface.interface_name, current_ip
 			]
@@ -873,6 +874,10 @@ func get_step_text(objective: Dictionary) -> String:
 					!= str(expected_network.get("name", "")):
 				text += " — это %s, а нужен адрес %s." % [
 					_guide_network_label(current_network), expected_ip
+				]
+			elif not _ipv4_same_subnet(current_ip, expected_ip, expected_mask):
+				text += " — с маской %s это другая подсеть; нужен %s." % [
+					expected_mask, expected_ip
 				]
 			else:
 				text += ", нужен %s." % expected_ip
@@ -984,6 +989,19 @@ func _wireless_configs_match(a: WirelessSettings, b: WirelessSettings) -> bool:
 		and a.authentication_mode == b.authentication_mode \
 		and a.encryption_type == b.encryption_type \
 		and a.psk_passphrase == b.psk_passphrase
+
+
+func _ipv4_same_subnet(first: String, second: String, mask: String) -> bool:
+	if not NetworkValidation.is_valid_ipv4(first) \
+			or not NetworkValidation.is_valid_ipv4(second) \
+			or not NetworkValidation.is_valid_subnet_mask(mask):
+		return false
+	var mask_value := NetworkValidation.ipv4_to_int(mask)
+	return (
+		NetworkValidation.ipv4_to_int(first) & mask_value
+	) == (
+		NetworkValidation.ipv4_to_int(second) & mask_value
+	)
 
 
 func _guide_network_prefix(value: String) -> String:
@@ -1523,6 +1541,14 @@ func _static_ip_problem_text(
 			current_ip,
 			_guide_network_label(current_network),
 			_guide_network_label(expected_network),
+			required_ip,
+		]
+	if not _ipv4_same_subnet(current_ip, required_ip, required_mask):
+		return "Сейчас на %s (%s) стоит %s — с маской %s это другая подсеть. Нужен адрес %s." % [
+			dev.device_name,
+			network_interface.interface_name,
+			current_ip,
+			required_mask,
 			required_ip,
 		]
 	return "Сейчас на %s (%s) стоит %s. Нужен адрес %s с маской %s." % [

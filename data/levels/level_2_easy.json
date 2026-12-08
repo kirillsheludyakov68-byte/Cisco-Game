@@ -1,0 +1,87 @@
+{
+  "id": 4,
+  "title": "В одной сети",
+  "description": "После замены PC2 перестал видеть PC1 и Printer0. Все устройства подключены к Switch1 и включены. Сеть офиса: 192.168.10.0/25, маска 255.255.255.128. Найдите ошибку в адресе PC2 и восстановите связь.",
+  "hints": 3,
+  "score": {
+    "base": 150,
+    "par_time": 180,
+    "time_bonus": 60,
+    "hint_penalty": 10,
+    "min": 40
+  },
+  "devices": [
+    {
+      "id": "pc1",
+      "type": "PC",
+      "name": "PC1",
+      "position": [200, 310],
+      "power": true,
+      "ip_mode": "static",
+      "ip": "192.168.10.10",
+      "mask": "255.255.255.128"
+    },
+    {
+      "id": "pc2",
+      "type": "PC",
+      "name": "PC2",
+      "position": [1080, 310],
+      "power": true,
+      "ip_mode": "static",
+      "ip": "192.168.10.150",
+      "mask": "255.255.255.128"
+    },
+    {
+      "id": "printer0",
+      "type": "Printer",
+      "name": "Printer0",
+      "position": [640, 600],
+      "power": true,
+      "ip_mode": "static",
+      "ip": "192.168.10.30",
+      "mask": "255.255.255.128"
+    },
+    {
+      "id": "sw1",
+      "type": "Switch",
+      "name": "Switch1",
+      "position": [640, 130],
+      "power": true
+    }
+  ],
+  "module_presets": {
+    "pc1": ["PT-HOST-NM-1CE"],
+    "pc2": ["PT-HOST-NM-1CE"],
+    "printer0": ["PT-HOST-NM-1CE"]
+  },
+  "connections": [
+    { "from": "pc1", "to": "sw1", "cable": "straight" },
+    { "from": "pc2", "to": "sw1", "cable": "straight" },
+    { "from": "printer0", "to": "sw1", "cable": "straight" }
+  ],
+  "objectives": [
+    {
+      "id": "fix_pc2_ip",
+      "type": "static_ip",
+      "device": "pc2",
+      "interface": "Ethernet0",
+      "ip": "192.168.10.20",
+      "mask": "255.255.255.128",
+      "text": "Исправьте IPv4-адрес PC2 на 192.168.10.20/25 (маска 255.255.255.128)."
+    },
+    {
+      "id": "ping_pc1",
+      "type": "ping",
+      "from": "pc2",
+      "target": "192.168.10.10",
+      "text": "С PC2 выполните ping 192.168.10.10 и получите ответ."
+    },
+    {
+      "id": "ping_printer",
+      "type": "ping",
+      "from": "pc2",
+      "target": "192.168.10.30",
+      "text": "С PC2 выполните ping 192.168.10.30 и получите ответ."
+    }
+  ]
+}
