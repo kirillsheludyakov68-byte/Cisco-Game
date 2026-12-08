@@ -2,28 +2,36 @@ class_name MenuStyles
 extends RefCounted
 
 const BG := Color("#f7fbff")
-const BLUE := Color("#3fa9f5")
-const BLUE_HOVER := Color("#5bbcff")
-const BLUE_PRESSED := Color("#258fd8")
-const BLUE_DARK := Color("#1565c0")
+const BLUE := Color("#1565c0")
+const BLUE_HOVER := Color("#1a73c9")
+const BLUE_PRESSED := Color("#0d4f9c")
+const BLUE_DARK := Color("#0a3b73")
 const YELLOW := Color("#f5c518")
 const YELLOW_HOVER := Color("#ffd84a")
 const YELLOW_PRESSED := Color("#d9a900")
-const YELLOW_DARK := Color("#8a6a00")
-const RED := Color("#e53935")
-const RED_HOVER := Color("#f25552")
-const RED_PRESSED := Color("#c62828")
-const RED_DARK := Color("#8e1c1c")
+const YELLOW_DARK := Color("#6b5200")
+const RED := Color("#c62828")
+const RED_HOVER := Color("#d63a38")
+const RED_PRESSED := Color("#a91f1f")
+const RED_DARK := Color("#6d1717")
 const GRAY := Color("#c9d6e5")
 const GRAY_HOVER := Color("#dce6f2")
 const GRAY_PRESSED := Color("#b0c2d6")
-const GRAY_DARK := Color("#6c7f96")
-const DANGER := Color("#e85d5d")
-const DANGER_HOVER := Color("#f27d7d")
-const DANGER_PRESSED := Color("#cf4545")
-const DANGER_DARK := Color("#a83232")
+const GRAY_DARK := Color("#5b7088")
+const DANGER := Color("#b3261e")
+const DANGER_HOVER := Color("#c7382f")
+const DANGER_PRESSED := Color("#8f1d18")
+const DANGER_DARK := Color("#6e130f")
+const SECONDARY_BG := Color("#e8eef6")
+const SECONDARY_HOVER := Color("#d8e6f4")
+const SECONDARY_PRESSED := Color("#c4d8ea")
+const SECONDARY_BORDER := Color("#4e6a85")
+const SECONDARY_TEXT := Color("#142b42")
+const DISABLED_BG := Color("#e6ebf0")
+const DISABLED_BORDER := Color("#9aa8b7")
+const DISABLED_TEXT := Color("#566577")
 const TEXT_DARK := Color("#123a63")
-const TEXT_MUTED := Color("#5b7088")
+const TEXT_MUTED := Color("#455a70")
 
 
 static func panel_style(
@@ -77,34 +85,39 @@ static func apply_button(
 	var hover_bg := BLUE_HOVER
 	var pressed_bg := BLUE_PRESSED
 	var border := BLUE_DARK
-	var outline := Color("#0b4f8a")
+	var outline := Color("#06284d")
+	var font_color := Color.WHITE
+	var outline_size := maxi(2, int(font_size / 7.0))
 
 	if kind == "secondary":
-		normal_bg = GRAY
-		hover_bg = GRAY_HOVER
-		pressed_bg = GRAY_PRESSED
-		border = GRAY_DARK
-		outline = Color("#42566d")
+		normal_bg = SECONDARY_BG
+		hover_bg = SECONDARY_HOVER
+		pressed_bg = SECONDARY_PRESSED
+		border = SECONDARY_BORDER
+		font_color = SECONDARY_TEXT
+		outline = Color.TRANSPARENT
+		outline_size = 0
 	elif kind == "danger":
 		normal_bg = DANGER
 		hover_bg = DANGER_HOVER
 		pressed_bg = DANGER_PRESSED
 		border = DANGER_DARK
-		outline = Color("#7a1f1f")
+		outline = Color("#4a0b08")
 
 	button.add_theme_stylebox_override("normal", button_style(normal_bg, border, radius, padding))
 	button.add_theme_stylebox_override("hover", button_style(hover_bg, border, radius, padding))
 	button.add_theme_stylebox_override("pressed", button_style(pressed_bg, border, radius, padding))
 	button.add_theme_stylebox_override(
 		"disabled",
-		button_style(Color("#dfe7ef"), Color("#aab7c6"), radius, padding)
+		button_style(DISABLED_BG, DISABLED_BORDER, radius, padding)
 	)
-	button.add_theme_color_override("font_color", Color.WHITE)
-	button.add_theme_color_override("font_hover_color", Color.WHITE)
-	button.add_theme_color_override("font_pressed_color", Color.WHITE)
-	button.add_theme_color_override("font_disabled_color", Color("#8c9bab"))
+	button.add_theme_color_override("font_color", font_color)
+	button.add_theme_color_override("font_hover_color", font_color)
+	button.add_theme_color_override("font_pressed_color", font_color)
+	button.add_theme_color_override("font_focus_color", font_color)
+	button.add_theme_color_override("font_disabled_color", DISABLED_TEXT)
 	button.add_theme_color_override("font_outline_color", outline)
-	button.add_theme_constant_override("outline_size", maxi(2, int(font_size / 7.0)))
+	button.add_theme_constant_override("outline_size", outline_size)
 	button.add_theme_font_size_override("font_size", font_size)
 	button.add_theme_constant_override("h_separation", 12)
 	button.add_theme_constant_override("icon_max_width", maxi(20, font_size + 18))
@@ -114,24 +127,24 @@ static func apply_button(
 static func apply_flat_help_button(button: Button) -> void:
 	button.add_theme_stylebox_override(
 		"normal",
-		_flat_help_style(Color("#f4f4f4"), Color("#bdbdbd"))
+		_flat_help_style(Color("#f8fbfe"), Color("#5b7088"))
 	)
 	button.add_theme_stylebox_override(
 		"hover",
-		_flat_help_style(Color("#e9f2fa"), Color("#8fb0cc"))
+		_flat_help_style(Color("#e8f3ff"), Color("#1565c0"))
 	)
 	button.add_theme_stylebox_override(
 		"pressed",
-		_flat_help_style(Color("#d8e7f5"), Color("#6f94b4"))
+		_flat_help_style(Color("#d4e7fa"), Color("#0d4f9c"))
 	)
 	button.add_theme_stylebox_override(
 		"focus",
-		_flat_help_style(Color("#f4f4f4"), Color("#bdbdbd"))
+		_flat_help_style(Color("#f8fbfe"), Color("#5b7088"))
 	)
-	button.add_theme_color_override("font_color", Color("#20262d"))
-	button.add_theme_color_override("font_hover_color", Color("#20262d"))
-	button.add_theme_color_override("font_pressed_color", Color("#20262d"))
-	button.add_theme_color_override("font_focus_color", Color("#20262d"))
+	button.add_theme_color_override("font_color", SECONDARY_TEXT)
+	button.add_theme_color_override("font_hover_color", SECONDARY_TEXT)
+	button.add_theme_color_override("font_pressed_color", SECONDARY_TEXT)
+	button.add_theme_color_override("font_focus_color", SECONDARY_TEXT)
 	button.add_theme_color_override("font_outline_color", Color.TRANSPARENT)
 	button.add_theme_constant_override("outline_size", 0)
 	button.add_theme_font_size_override("font_size", 17)
@@ -142,10 +155,10 @@ static func _flat_help_style(bg: Color, border: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = bg
 	style.border_color = border
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(4)
-	style.content_margin_left = 4
-	style.content_margin_right = 4
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(5)
+	style.content_margin_left = 5
+	style.content_margin_right = 5
 	style.content_margin_top = 2
 	style.content_margin_bottom = 2
 	style.shadow_color = Color.TRANSPARENT
@@ -162,39 +175,63 @@ static func apply_level_tile(
 	var hover_bg := BLUE_HOVER
 	var pressed_bg := BLUE_PRESSED
 	var border := BLUE_DARK
-	var outline := Color("#0b4f8a")
+	var font_color := Color.WHITE
+	var outline := Color("#06284d")
+	var outline_size := 6
 
 	if not unlocked:
 		bg = GRAY
 		hover_bg = GRAY
 		pressed_bg = GRAY_PRESSED
 		border = GRAY_DARK
-		outline = Color("#42566d")
+		font_color = Color("#1c2b3a")
+		outline = Color.TRANSPARENT
+		outline_size = 0
 	elif difficulty == "medium":
 		bg = YELLOW
 		hover_bg = YELLOW_HOVER
 		pressed_bg = YELLOW_PRESSED
 		border = YELLOW_DARK
-		outline = Color("#6b5200")
+		font_color = Color("#3a2c00")
+		outline = Color.TRANSPARENT
+		outline_size = 0
 	elif difficulty == "hard":
 		bg = RED
 		hover_bg = RED_HOVER
 		pressed_bg = RED_PRESSED
 		border = RED_DARK
-		outline = Color("#6d1717")
+		outline = Color("#4a0b08")
 
 	var normal := panel_style(bg, border, 18, 4)
 	normal.content_margin_left = 0
 	normal.content_margin_right = 0
 	normal.content_margin_top = 0
 	normal.content_margin_bottom = 0
+	var hover := panel_style(hover_bg, border, 18, 4)
+	hover.content_margin_left = 0
+	hover.content_margin_right = 0
+	hover.content_margin_top = 0
+	hover.content_margin_bottom = 0
+	var pressed := panel_style(pressed_bg, border, 18, 4)
+	pressed.content_margin_left = 0
+	pressed.content_margin_right = 0
+	pressed.content_margin_top = 0
+	pressed.content_margin_bottom = 0
+	var disabled := panel_style(GRAY, GRAY_DARK, 18, 4)
+	disabled.content_margin_left = 0
+	disabled.content_margin_right = 0
+	disabled.content_margin_top = 0
+	disabled.content_margin_bottom = 0
 	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", panel_style(hover_bg, border, 18, 4))
-	button.add_theme_stylebox_override("pressed", panel_style(pressed_bg, border, 18, 4))
-	button.add_theme_stylebox_override("disabled", panel_style(GRAY, GRAY_DARK, 18, 4))
-	button.add_theme_color_override("font_color", Color.WHITE)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("disabled", disabled)
+	button.add_theme_color_override("font_color", font_color)
+	button.add_theme_color_override("font_hover_color", font_color)
+	button.add_theme_color_override("font_pressed_color", font_color)
+	button.add_theme_color_override("font_disabled_color", font_color)
 	button.add_theme_color_override("font_outline_color", outline)
-	button.add_theme_constant_override("outline_size", 8)
+	button.add_theme_constant_override("outline_size", outline_size)
 	button.add_theme_font_size_override("font_size", 56)
 	button.focus_mode = Control.FOCUS_NONE
 
@@ -216,14 +253,14 @@ static func apply_line_edit(line_edit: LineEdit) -> void:
 	line_edit.add_theme_stylebox_override("focus", focus)
 	line_edit.add_theme_font_size_override("font_size", 22)
 	line_edit.add_theme_color_override("font_color", TEXT_DARK)
-	line_edit.add_theme_color_override("font_placeholder_color", Color("#8a9bb0"))
+	line_edit.add_theme_color_override("font_placeholder_color", Color("#64748b"))
 	line_edit.add_theme_color_override("caret_color", BLUE_DARK)
 
 
 static func apply_title(
 	label: Label,
 	font_size: int,
-	font_color: Color = BLUE,
+	font_color: Color = BLUE_DARK,
 	outline_size: int = 10,
 	outline_color: Color = Color.WHITE
 ) -> void:

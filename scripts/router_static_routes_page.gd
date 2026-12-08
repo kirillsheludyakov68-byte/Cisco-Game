@@ -135,6 +135,7 @@ func _add_route_row(route: Dictionary, index: int) -> void:
 	var remove_button := Button.new()
 	remove_button.text = "Удалить"
 	remove_button.custom_minimum_size = Vector2(78, 24)
+	MenuStyles.apply_button(remove_button, "danger", 12, 8, 6)
 	remove_button.pressed.connect(_on_remove_pressed.bind(index))
 	row.add_child(remove_button)
 	routes_list.add_child(row)
@@ -188,6 +189,7 @@ func _apply_styles() -> void:
 	ConfigStyles.apply_status_label(status_label)
 	for edit in [network_edit, mask_edit, next_hop_edit]:
 		ConfigStyles.apply_line_edit(edit)
+	MenuStyles.apply_button(add_button, "primary", 13, 10, 8)
 	ConfigStyles.apply_text_edit(ios_output)
 	ios_output.editable = false
 	ios_output.wrap_mode = TextEdit.LINE_WRAPPING_NONE

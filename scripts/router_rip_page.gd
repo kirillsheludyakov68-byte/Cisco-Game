@@ -121,6 +121,7 @@ func _add_network_row(network: String) -> void:
 	var remove_button := Button.new()
 	remove_button.text = "Удалить"
 	remove_button.custom_minimum_size = Vector2(78, 24)
+	MenuStyles.apply_button(remove_button, "danger", 12, 8, 6)
 	remove_button.pressed.connect(_on_remove_pressed.bind(network))
 	row.add_child(remove_button)
 	networks_list.add_child(row)
@@ -166,6 +167,7 @@ func _apply_styles() -> void:
 	ConfigStyles.apply_status_label(status_label)
 	ConfigStyles.apply_plain_checkbox(enabled_check)
 	ConfigStyles.apply_line_edit(network_edit)
+	MenuStyles.apply_button(add_button, "primary", 13, 10, 8)
 	ConfigStyles.apply_text_edit(ios_output)
 	ios_output.editable = false
 	ios_output.wrap_mode = TextEdit.LINE_WRAPPING_NONE

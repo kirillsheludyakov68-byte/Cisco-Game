@@ -223,6 +223,26 @@ func _apply_styles() -> void:
 	ConfigStyles.apply_status_label(status_label)
 	ConfigStyles.apply_line_edit(display_name_edit)
 	ConfigStyles.apply_line_edit(hostname_edit)
+	MenuStyles.apply_button(
+		$Root/VBox/BodyScroll/Body/NVRAMPanel/NVRAMVBox/Buttons/EraseButton,
+		"danger", 13, 10, 8
+	)
+	MenuStyles.apply_button(
+		$Root/VBox/BodyScroll/Body/NVRAMPanel/NVRAMVBox/Buttons/SaveButton,
+		"primary", 13, 10, 8
+	)
+	MenuStyles.apply_button(
+		$Root/VBox/BodyScroll/Body/StartupPanel/StartupVBox/Buttons/LoadButton,
+		"secondary", 13, 10, 8
+	)
+	MenuStyles.apply_button(
+		$Root/VBox/BodyScroll/Body/StartupPanel/StartupVBox/Buttons/ExportButton,
+		"secondary", 13, 10, 8
+	)
+	MenuStyles.apply_button(
+		$Root/VBox/BodyScroll/Body/RunningPanel/RunningVBox/Buttons/ExportButton,
+		"secondary", 13, 10, 8
+	)
 	ConfigStyles.apply_text_edit(ios_output)
 	ios_output.editable = false
 	ios_output.wrap_mode = TextEdit.LINE_WRAPPING_NONE

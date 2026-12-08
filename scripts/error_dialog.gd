@@ -10,6 +10,7 @@ signal closed
 
 func _ready() -> void:
 	visible = false
+	MenuStyles.apply_button(ok_button, "primary", 15, 18, 8)
 	ok_button.pressed.connect(_on_ok)
 
 

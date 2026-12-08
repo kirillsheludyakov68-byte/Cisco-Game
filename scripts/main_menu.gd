@@ -129,7 +129,7 @@ func _build_logo() -> Control:
 	var title := Label.new()
 	title.text = "Cisco Game"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	MenuStyles.apply_title(title, 72, Color("#1e88e5"), 14, Color.WHITE)
+	MenuStyles.apply_title(title, 72, MenuStyles.BLUE_DARK, 14, Color.WHITE)
 	logo.add_child(title)
 	return logo
 
