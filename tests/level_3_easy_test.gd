@@ -27,7 +27,7 @@ func _test_level() -> void:
 	await get_tree().process_frame
 
 	_expect(level.level_id == "5", "Level 3 must use progress id 5.")
-	_expect(level.level_title == "Два компьютера напрямую", "Level 3 must have the expected title.")
+	_expect(level.level_title == "Два ПК напрямую", "Level 3 must have the expected short title.")
 	_expect(level.devices_by_id.size() == 2, "Level 3 must contain two devices.")
 	_expect(
 		NetworkSimulator.connections.size() == 0,
@@ -82,6 +82,14 @@ func _test_level() -> void:
 	if task_panel != null:
 		_expect(task_panel.guide_button.visible, "Level 3 must show the guide button.")
 		_expect(not task_panel.guide_overlay.visible, "The guide must start closed.")
+
+	var auto_mdix_label := level.get_node_or_null("AutoMdixLabel") as Label
+	_expect(auto_mdix_label != null, "Level 3 must show the Auto-MDIX status label.")
+	if auto_mdix_label != null:
+		_expect(
+			auto_mdix_label.offset_left >= 600.0 and auto_mdix_label.offset_right <= 900.0,
+			"The Auto-MDIX label must stay left of the hint widget."
+		)
 
 	var objectives: Dictionary = {}
 	for objective in level.objectives:

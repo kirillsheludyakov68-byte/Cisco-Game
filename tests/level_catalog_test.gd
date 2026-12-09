@@ -62,7 +62,7 @@ func _test_slot_mapping() -> void:
 		"Slot 2 must describe the single-subnet scenario."
 	)
 	_expect(
-		LevelCatalog.get_level_title(3).contains("компьютера"),
+		LevelCatalog.get_level_title(3).contains("ПК"),
 		"Slot 3 must describe the direct PC-to-PC scenario."
 	)
 	_expect(
