@@ -593,7 +593,7 @@ func cable_type_label(cable_type: int) -> String:
 		CableType.STRAIGHT:
 			return "прямой"
 		CableType.CROSSOVER:
-			return "кроссовер"
+			return "кроссоверный"
 		CableType.WIRELESS:
 			return "беспроводной"
 		CableType.FIBER:

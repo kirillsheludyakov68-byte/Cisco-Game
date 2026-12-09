@@ -30,6 +30,7 @@ func _test_catalog() -> void:
 	_expect(ids.has("services_http"), "Handbook must contain HTTP service docs.")
 	_expect(ids.has("level_3"), "Handbook must contain the Level 3 walkthrough.")
 	_expect(ids.has("level_4"), "Handbook must contain the Level 2 easy walkthrough.")
+	_expect(ids.has("level_5"), "Handbook must contain the Level 3 easy walkthrough.")
 	_expect(ids.has("modules_catalog"), "Handbook must contain the module catalog.")
 
 
@@ -43,6 +44,8 @@ func _test_context_targets() -> void:
 	_expect_target("app.command_prompt", "PC", "app_command_prompt", "")
 	_expect_target("level.3.addressing", "", "level_3", "Адресация сетей")
 	_expect_target("level.4.addressing", "", "level_4", "Адресация /25")
+	_expect_target("level.5.crossover", "", "level_5", "Почему кроссовер")
+	_expect_target("level.5.automdix", "", "level_5", "Auto-MDIX")
 	_expect_target("level.task_panel", "", "task_panel", "")
 	_expect_target("modules.catalog", "", "modules_catalog", "")
 	_expect_target("level_select.difficulty", "", "level_select", "Три ряда сложности")
@@ -168,6 +171,17 @@ func _test_open_context() -> void:
 	_expect(
 		Handbook.get_current_section() == "Адресация /25",
 		"Level 2 easy context must scroll to the /25 section."
+	)
+
+	Handbook.open_context("level.5.automdix")
+	await _wait_frames(2)
+	_expect(
+		Handbook.get_current_article_id() == "level_5",
+		"Level 3 easy context must show level_5."
+	)
+	_expect(
+		Handbook.get_current_section() == "Auto-MDIX",
+		"Level 3 easy context must scroll to the Auto-MDIX section."
 	)
 
 	Handbook.open_context("level_select.difficulty")
